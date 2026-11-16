@@ -7,6 +7,7 @@ It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md
 
 - 1.0 (1) passed App Review (Jake, 17 Nov 2026).
 - 1.0.1 (2) was uploaded to App Store Connect on 17 Nov 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
+- Release note (Jake, 17 Nov 2026): the general note, the same text as iPhone 1.1.16 (`AppStoreMetadata.md`, "What's New (1.1.16)").
 - Not submitted for App Review here. Jake submits it.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-11-17/UnderBlue Mac 1.0.1 (2).xcarchive`. Checked: app and share extension are both 1.0.1 (2); arm64 only; both are sandboxed with the App Group `M3HJ7YK7N7.group.com.underblue.mac`; dSYMs for both.
 - The build comes from `main` at the time of the upload. It has the Mac changes made after 1.0 (1), for example the new free trial and the video preview zoom.

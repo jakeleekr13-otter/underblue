@@ -3,6 +3,15 @@
 Created: 2026-10-20. Updated: 2026-10-20 (later the same day). The Mac app is built; see [MacApp.md](MacApp.md) for the state. This file is stage 8 of that plan.
 It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md](AppStoreMetadata.md) (iOS).
 
+## Current release: Mac 1.0.1 (build 2), 17 Nov 2026
+
+- 1.0 (1) passed App Review (Jake, 17 Nov 2026).
+- 1.0.1 (2) was uploaded to App Store Connect on 17 Nov 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
+- Not submitted for App Review here. Jake submits it.
+- Archive: `~/Library/Developer/Xcode/Archives/2026-11-17/UnderBlue Mac 1.0.1 (2).xcarchive`. Checked: app and share extension are both 1.0.1 (2); arm64 only; both are sandboxed with the App Group `M3HJ7YK7N7.group.com.underblue.mac`; dSYMs for both.
+- The build comes from `main` at the time of the upload. It has the Mac changes made after 1.0 (1), for example the new free trial and the video preview zoom.
+- Tests: not run for this upload.
+
 Rules for this file:
 - Values marked **unverified** come from memory or from the plan. Check them in App Store Connect or Xcode first.
 - Nothing here is submitted. A ticked box names what was done on 20 Oct 2026 and where to see it.

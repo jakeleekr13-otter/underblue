@@ -250,7 +250,7 @@ def main() -> None:
     parser.add_argument("--pairs", type=lambda s: [int(x) for x in s.split(",")], default=[1, 2, 3, 4, 5])
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[2]
-    data = (repo / args.data).resolve() if not args.data.is_absolute() else args.data
+    data = repo / args.data  # not resolved: DeveloperMedia may be a symlink out of the repo
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
 

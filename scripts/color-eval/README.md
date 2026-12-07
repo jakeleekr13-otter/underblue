@@ -74,6 +74,8 @@ scripts/color-eval/tune_eval.sh my-run
 HT_EVAL_SOURCES=/path/to/Processing scripts/color-eval/tune_eval.sh head-run
 # AquaColorFix development gate (photo and video path, one line each):
 scripts/color-eval/aquacolorfix_eval.sh my-run
+# DAN article pairs, report only (docs/DANBenchmark.md):
+scripts/color-eval/dan_eval.sh my-run
 # Score any five rendered files against A1-A5, for example an iPhone export set:
 python3 scripts/color-eval/aquacolorfix_benchmark.py --underblue-files "/path/H{n}.jpg" --label phone
 ```

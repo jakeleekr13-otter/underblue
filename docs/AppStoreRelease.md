@@ -280,7 +280,47 @@ The complete English and Korean descriptions, promotional text, keywords and rev
   - That rule also gives per-URL errors, not "Couldn't fetch". So the folder is not a likely cause.
   - Test: the root repo now has `/sitemap.xml`, a byte copy of the landing sitemap. `robots.txt` lists both sitemaps.
   - It was submitted on the root property on 16 Nov. Right after the submit it read "Couldn't fetch" with 0 pages.
-  - The copy does not update itself. `build_landing.py` rewrites only the landing sitemap. Copy it again after each landing build, or delete it after the test.
+  - 18 Nov 2026: the test ended. The root `/sitemap.xml` and its `robots.txt` line are deleted. The root property still lists the submitted `/sitemap.xml`.
+- 17 Nov 2026 check:
+  - All three sitemap rows still read "Couldn't fetch" with 0 pages: landing `/sitemap.xml` (12 Nov), root `/sitemap.xml` (16 Nov), root `/underblue-support/sitemap.xml` (12 Nov).
+  - Both submits showed "Couldn't fetch" right after the click.
+  - Google's Sitemaps report help says a submitted sitemap "should be fetched immediately".
+  - Landing: the Pages report still says it is processing data. Performance, 27 Oct to 14 Nov: 0 clicks, 0 impressions.
+  - Root: 1 page indexed (updated 13 Nov).
+  - Root crawl stats (updated 15 Nov): 41 requests. 54% 200, 41% 404, 5% 301. The 301 report keeps no example URL.
+  - On 16 Nov at 09:33 Google fetched the root hub, `favicon.ico` and `favicon-192.png`. No `sitemap.xml` is in the 200 list yet.
+  - Bing: no change since 16 Nov. The root `/sitemap.xml` is not submitted to Bing.
+- 17 Nov 2026, indexing requests on the github.io landing property: the 6 language roots (`/`, `/ko/`, `/ja/`, `/zh-hans/`, `/zh-hant/`, `/es/`). Before the request, all 6 read "URL is not on Google". All 6 now read "Indexing requested".
+- Second copy on `underblue.enheart.me` (Jake, 17 Nov 2026):
+  - Why: the github.io sitemap stays "Couldn't fetch". The github.io site stays as it is.
+  - Repo: `jakeleekr13-otter/underblue-site`. GitHub Pages, custom domain `underblue.enheart.me`, HTTPS enforced.
+  - DNS (IONOS): `CNAME underblue -> jakeleekr13-otter.github.io`. Added by Jake.
+  - The content is a build of `underblue-support` with `UNDERBLUE_SITE=https://underblue.enheart.me`. Canonical, hreflang and sitemap URLs point to `underblue.enheart.me`. The copy adds `CNAME` and `robots.txt`. It leaves out `_build/`, `.github/` and the Google verification file.
+  - To update it: build in a clean `underblue-support` checkout with `UNDERBLUE_SITE` set, copy the output to `underblue-site`, then reset the `underblue-support` checkout.
+  - Search Console: the `enheart.me` Domain property already existed (since May 2026). It verified at once through the domain name provider.
+  - The sitemap `https://underblue.enheart.me/sitemap.xml` was submitted on 17 Nov. It read "Success" with 38 pages right away. The github.io copy of the same sitemap still reads "Couldn't fetch".
+  - Indexing was requested for the 6 language roots on `underblue.enheart.me`. Before the request, all 6 read "URL is not on Google".
+  - 18 Nov 2026: the github.io pages now point their canonical links to `underblue.enheart.me` (below).
+  - Bing (17 Nov 2026): site `https://underblue.enheart.me/` added. It is verified by `BingSiteAuth.xml` at the site root. Never delete that file. The sitemap was submitted. Right after the submit it read "Submitted", "Processing".
+  - A rebuild must keep `BingSiteAuth.xml`, `CNAME` and `robots.txt` in `underblue-site`. They are not in `underblue-support`.
+- 18 Nov 2026 check:
+  - Google: all 6 `underblue.enheart.me` language roots read "URL is on Google". Indexing was requested on 17 Nov.
+  - Google: the `underblue.enheart.me` sitemap reads "Success", 38 pages.
+  - Google: the github.io landing sitemap still reads "Couldn't fetch". The github.io landing roots `/` and `/ko/` still read "URL is not on Google", with no crawl.
+  - Bing: the `underblue.enheart.me` sitemap was crawled on 17 Nov. Status "Success", 38 URLs.
+- Main site since 18 Nov 2026: `https://underblue.enheart.me`.
+  - `build_landing.py` now uses it as the default `SITE`. Canonical, hreflang, Open Graph and sitemap URLs point to it.
+  - One build feeds both hosts. The github.io output is byte-identical to the `underblue-site` copy (checked 18 Nov).
+  - After a landing build in `underblue-support`, copy the output to `underblue-site`. Leave out `_build/`, `.github/` and `google*.html`. Keep `BingSiteAuth.xml`, `CNAME` and `robots.txt` there.
+  - The App Store support and privacy URLs still point to github.io. Those pages still work.
+- Search ranking work (18 Nov 2026):
+  - Bing Keyword Research had "not enough data" for all 6 seed terms. The niche has low search volume.
+  - Landing titles in all 6 languages now name iPhone and Mac. Support and privacy pages have canonical links to `underblue.enheart.me`.
+  - The app comparison guide now covers 6 apps: UnderBlue, AquaColorFix, Dive+, DeepColors, DiveClick, Aqura FX. Facts checked on 18 Nov from App Store pages and official sites. The Korean page uses Korean App Store prices in won.
+  - Fixed a wrong fact: the comparison said the UnderBlue privacy label is "Data Not Collected". The real label, on iPhone and Mac, is "Data Not Linked to You" (photos or videos, diagnostics). Privacy label names in each language use Apple's own wording.
+  - New guides in 6 languages: `fix-blue-green-underwater-photos` and `batch-underwater-photos-mac`. The Mac guide's call to action links the Mac App Store (`"app": "mac"` in the guide JSON).
+  - Indexing was requested for the English blue/green guide. The next request hit the daily quota. 11 new guide URLs still wait for a request. They are in the sitemap.
+  - Seen, not changed: the Korean App Store description of the iPhone app says the free tier is 1 photo and the first 10 seconds of 1 video. The US description says 3 photos, then 1 photo every 24 hours.
 - Bing Webmaster Tools:
   - Both `https://jakeleekr13-otter.github.io/underblue-support/` and `https://jakeleekr13-otter.github.io/` are added as sites.
   - Neither site has `BingSiteAuth.xml` or a `msvalidate.01` meta tag. How they were verified is not recorded.

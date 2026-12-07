@@ -321,6 +321,14 @@ The complete English and Korean descriptions, promotional text, keywords and rev
   - New guides in 6 languages: `fix-blue-green-underwater-photos` and `batch-underwater-photos-mac`. The Mac guide's call to action links the Mac App Store (`"app": "mac"` in the guide JSON).
   - Indexing was requested for the English blue/green guide. The next request hit the daily quota. 11 new guide URLs still wait for a request. They are in the sitemap.
   - Seen, not changed: the Korean App Store description of the iPhone app says the free tier is 1 photo and the first 10 seconds of 1 video. The US description says 3 photos, then 1 photo every 24 hours.
+- 7 Dec 2026 check (`enheart.me` Domain property and Bing):
+  - Google sitemap `underblue.enheart.me/sitemap.xml`: "Success", 50 pages, last read 7 Dec.
+  - Google page indexing for the 50 `underblue.enheart.me` URLs: 10 indexed, 26 "Crawled - currently not indexed", 14 "Discovered - currently not indexed".
+  - Indexed: `/`, `/ko/`, `/zh-hans/`, `/zh-hant/`, and 6 guides (`ja` photo tips and housing; `zh-hans` action camera, video tips and photo tips; `es` video tips).
+  - `/ja/` and `/es/` read "Crawled - currently not indexed". On 18 Nov URL Inspection said they were on Google.
+  - The 12 new guide URLs: the 2 English ones read "Crawled - currently not indexed". The other 10 read "Discovered - currently not indexed".
+  - Google search, 8 Nov to 5 Dec: 5 clicks, 131 impressions, CTR 3.8%, average position 14.4. All 5 clicks went to the app comparison guide (es 3, en 1, ja 1).
+  - Bing: the sitemap was last crawled on 17 Nov, 38 URLs. The 12 new guides are not read yet. Site Explorer has no data. Clicks and impressions are 0 from 18 Nov to 5 Dec.
 - Bing Webmaster Tools:
   - Both `https://jakeleekr13-otter.github.io/underblue-support/` and `https://jakeleekr13-otter.github.io/` are added as sites.
   - Neither site has `BingSiteAuth.xml` or a `msvalidate.01` meta tag. How they were verified is not recorded.

@@ -238,7 +238,11 @@ actor PhotoProcessor {
                 rotation: VideoRotation = .none) async throws -> URL {
         try Task.checkCancellation()
         let original = try open(url)
-        let source = engine.sdr(original)
+        // A RAW is decoded once into a buffer, and the correction reads that. With the RAW decode inside the render,
+        // a 20 MP ARW (RX100 V, 5472 x 3648) failed on the iPhone 17: "failure to allocate intermediate"
+        // (8 Dec 2026). It is below FilterEngine.materializeAbove, so nothing else cut the render.
+        let isRAW = UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true
+        let source = isRAW ? engine.materializedIfLarge(engine.sdr(original), above: 0) : engine.sdr(original)
         let plan = try await plan(for: url, source: source, subjects: subjects)
         // The rest runs synchronously in its own autorelease pool. Core Image's objects (and the big buffers a 48 MP render
         // holds) were otherwise freed only later, so the next export started 2.4 GB higher and was killed for memory

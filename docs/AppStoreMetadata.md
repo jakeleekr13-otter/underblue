@@ -184,6 +184,8 @@ UnderBlue está pensada para los recuerdos del buceo recreativo. No es una herra
 
 Jake, 8 Dec 2026: names the new LUT preset. Jake enters it in App Store Connect. Mac 1.0.2 uses the English line only (the Mac record has English only).
 
+Error in this note: the app names the preset "Natural Dive" (localized in every app language), not "Natural". Found after the submission on 8 Dec 2026. Use the app's preset name in the next note.
+
 **English:** New LUT preset: add a look on top of Natural, set with one pad.
 
 **Korean:** 새 LUT 프리셋: 패드 하나로 Natural 위에 룩을 더합니다.

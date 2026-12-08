@@ -1,13 +1,14 @@
 # UnderBlue roadmap
 
-Status: draft, updated 12 Nov 2026. Nothing here is decided unless a line says "Jake".
+Status: draft, updated 8 Dec 2026. Nothing here is decided unless a line says "Jake".
 
 This page only collects open work. Each row points to the document that holds the details.
 
 Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026). He reports a problem when he finds one.
 
-## Where we are (12 Nov 2026)
+## Where we are (12 Nov 2026, with 8 Dec 2026 added)
 
+- 8 Dec 2026: iPhone 1.1.17 (23) and Mac 1.0.2 (3) were submitted for App Review. New: the LUT preset (row 5.1).
 - iPhone 1.1.14 (20) is on the App Store. It was released on 11 Nov 2026 at 16:10 UTC (App Store lookup, 12 Nov 2026). New: video preview zoom (section 8).
 - 1.1.13 (19) added Quick, quality levels and the estimate without a probe (section 7). 1.1.11 (17) held the flow review fixes. 1.1.10 (16) added the free trial with a watermark.
 - The Mac app 1.0 (1) was resubmitted on 28 Oct 2026 after a rejection for "for Mac" in the name ([MacAppStoreRelease](MacAppStoreRelease.md)). An App Store lookup by bundle ID on 12 Nov 2026 found no Mac app. The review result is not recorded here.
@@ -49,7 +50,7 @@ Order matters. The hardening changes the binary, so it comes before the archive.
 
 | # | Idea | State | Source |
 |---|---|---|---|
-| 5.1 | LUT presets (fixed pool, auto pick) | Jake is not sure it is needed (26 Oct). Nothing built. | [LUTPresets](LUTPresets.md) |
+| 5.1 | LUT presets (fixed pool, auto pick) | Jake decided to build it (7 Dec). In iPhone 1.1.17 (23) and Mac 1.0.2 (3), in review since 8 Dec 2026. Open: auto position (L5), guard run (L4). | [LUTPresets](LUTPresets.md) |
 | 5.2 | iPhone Duo | Stage 2 (fold split) built on 19 Oct 2026. Open: video preview fails on the iOS 27.1 Duo simulator; rotation while folded not checked. | [iPhoneDuoSupportPlan](iPhoneDuoSupportPlan.md) |
 | 5.3 | ProRAW 48 MP and many 48 MP photos in one batch | Jake: accepted as open (26 Oct). | [Verification](Verification.md) |
 | 5.4 | "Changes waiting for the final round" (5 commits) | The list dates from 29 Sep. Not updated since. Jake: run the round, or close the list. | [Verification](Verification.md) |

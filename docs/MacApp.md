@@ -34,7 +34,7 @@ Status: decisions made 1 Oct 2026. Nothing built yet.
 
 SwiftUI on macOS draws native Mac controls. The Mac app gets:
 
-- One main window: sidebar with the queue, centre with a before/after preview, right inspector with Look, preset and Custom sliders.
+- One main window: sidebar with the queue, centre with a before/after preview, right inspector with Look, preset, the LUT pad and Custom sliders.
 - Toolbar: Add, Correct, Pause, Stop, output folder.
 - Drag and drop from Finder: files and whole folders.
 - Menu bar commands and keyboard shortcuts (⌘O add, ⌘R correct, ⌘. stop, ⇧⌘O show results, ⌘, settings). The app menu has "UnderBlue Pro…": Buy, Restore Purchase and Redeem Code open from there at any time.

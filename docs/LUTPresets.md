@@ -2,6 +2,8 @@
 
 Status (8 Dec 2026): the LUT preset and its pad are in the app (L7, iPhone editor, iPhone batch, Mac). The dot starts at the centre: the auto position (L5) and the guard run (L4) are still open.
 
+Released in iPhone 1.1.17 (23) and Mac 1.0.2 (3). Both were submitted for App Review on 8 Dec 2026.
+
 History: on 26 Oct 2026 Jake was not sure the presets were needed. On 7 Dec 2026 he decided to build them.
 
 ## Goal
@@ -131,6 +133,29 @@ Each stage ends with one artefact that can fail.
 - The HDR video cost on iPhone (L6). Not measured.
 - The name in the app, for example "Auto Look".
 - Export and import of `.cube` files. Possible later. Not part of this plan.
+
+### Gaps and checks left after L7 (8 Dec 2026)
+
+| Item | State | Where |
+|---|---|---|
+| HDR video gets no look. With `preservesHDR` the LUT step is skipped, so an HDR export looks like Natural. | Known gap. Needs L6 (tone-map, apply, re-expand). | `RestorationEngine+Video.swift`, `combined` |
+| The auto position is always the centre. The ring and Reset go there. | Open (L5) | `LookPadControls.autoPosition` |
+| The guards at the four corners: violet share, neon, pale pink, neutral ramp, clipping. | Not run (L4) | color-eval `HT_EVAL_LOOK="warmth,water"` |
+| Long words beside the pad, for example the Korean word for "Warm" (four syllables) plus "100". The readout keeps its widest width, so a long word makes the group wider. | Not checked on a device or simulator | `LookPadControls.readout` |
+| App Store and localized screenshot tests after the preset order change (LUT before Custom). | Not run | `AppStoreScreenshotTests`, `LocalizedScreenshotTests` |
+| Video preview speed while the pad moves. The fast path (cached correction) is photo only. | Not measured | `PhotoProcessor.preview` |
+| VoiceOver on a device: two sliders, one per axis. | Not checked by hand | `LookPadControls`, `accessibilityRepresentation` |
+| The pad's haptic tick and double tap on a device. | Not checked by hand | `LookPadControls` |
+| The pad position test in `LookPadUITests` was not run against the old layout. So it is not shown that it fails when the pad moves. | Open | `LookPadUITests` |
+
+### RAW export fix (commit 6f80aea, 8 Dec 2026)
+
+| Item | State |
+|---|---|
+| Export output before and after the fix, compared pixel by pixel. The buffer is half float, so a small difference is possible. | Not measured |
+| A regression test. The repository has no RAW file to test with. | Not added |
+| Other cameras, and RAW files above 30 MP (both the buffer and `materializeAbove` then apply). | Not tested |
+| Peak memory with the extra buffer (about 175 MB at 20 MP). Mac batch runs up to 4 photo exports at once. | Not measured |
 
 ## Rules for this work
 

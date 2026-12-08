@@ -197,15 +197,16 @@ actor PhotoProcessor {
         }
         return plan
     }
+    /// `rotation` turns only the finished image. Analysis, subjects and orbs stay on the file's own orientation.
     func preview(_ url: URL, settings: FilterSettings, original: Bool, maxPixel: CGFloat = 1600,
-                 subjects: SubjectChoice = .off) async throws -> CGImage {
+                 subjects: SubjectChoice = .off, rotation: VideoRotation = .none) async throws -> CGImage {
         try Task.checkCancellation()
         let source = engine.sdr(try open(url))
         let plan = original ? nil : try await plan(for: url, source: source, subjects: subjects)
         let small = FilterEngine.downscaled(source, maxPixel: maxPixel)
         let chosen = Self.settings(settings, for: subjects) { engine.analyze(source, subjects: $0) }
-        let result = original ? small : processed(cleaned(small, source: source, url: url, settings: chosen, plan: plan),
-                                                  settings: chosen, plan: plan)
+        let result = rotation.apply(original ? small : processed(cleaned(small, source: source, url: url, settings: chosen, plan: plan),
+                                                                 settings: chosen, plan: plan))
         guard let rendered = engine.context.createCGImage(result, from: result.extent, format: .RGBA8, colorSpace: FilterEngine.photoSpace) else { throw UnderBlueError.unreadable }
         return rendered
     }
@@ -217,7 +218,8 @@ actor PhotoProcessor {
     /// In both formats, quality 0.95 to 0.99 barely changed the error (measured 28 Sep 2026).
     /// A JPEG source is already compressed, so each save must add as little loss as possible.
     func export(_ url: URL, settings: FilterSettings, keepHDR: Bool = false,
-                format: ExportOptions.PhotoFormat = .jpeg, subjects: SubjectChoice = .off, watermark: Bool = false) async throws -> URL {
+                format: ExportOptions.PhotoFormat = .jpeg, subjects: SubjectChoice = .off, watermark: Bool = false,
+                rotation: VideoRotation = .none) async throws -> URL {
         try Task.checkCancellation()
         let original = try open(url)
         let source = engine.sdr(original)
@@ -236,12 +238,16 @@ actor PhotoProcessor {
         defer { if pixels > FilterEngine.materializeAbove { engine.context.clearCaches() } }
         return try autoreleasepool {
             let chosen = Self.settings(settings, for: subjects) { engine.analyze(source, subjects: $0) }
-            let corrected = processed(cleaned(source, source: source, url: url, settings: chosen, plan: plan), settings: chosen, plan: plan)
+            // The turn comes before the watermark, so the mark sits in the corner of the turned photo.
+            let corrected = rotation.apply(processed(cleaned(source, source: source, url: url, settings: chosen, plan: plan),
+                                                     settings: chosen, plan: plan))
             let image = watermark ? Watermark.apply(to: corrected) : corrected
             // The SDR image in the file is the normal export. The HDR version (PhotoHDR) becomes its gain map.
             var hdr: CIImage?
             if keepHDR, original.contentHeadroom > 1 {
-                guard let expanded = photoHDR.reexpand(image, original: original, toneMapped: source) else { throw UnderBlueError.exportFailed }
+                // The HDR kernel reads the three images pixel by pixel, so all three need the same turn.
+                guard let expanded = photoHDR.reexpand(image, original: rotation.apply(original), toneMapped: rotation.apply(source))
+                else { throw UnderBlueError.exportFailed }
                 hdr = expanded
             }
             let target = try TemporaryFiles.makeExportURL(extension: format.fileExtension)

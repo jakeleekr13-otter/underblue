@@ -100,15 +100,27 @@ final class MacModel {
     private var analysingVideo: UUID?
     /// The preview shows the original because the selected video is still analysed.
     var analysingSelectedVideo: Bool { analysingVideo != nil && analysingVideo == selectedItem?.id }
-    /// A video can turn once its preview shows and its scene is analysed, and while the queue is not running.
+    /// An item can turn once its preview shows (a video: and its scene is analysed), and while the queue is not running.
     var canRotateSelected: Bool {
-        guard let item = selectedItem, item.kind == .video, item.state != .done else { return false }
-        return !engine.running && player != nil && !analysingSelectedVideo
+        guard let item = selectedItem, item.state != .done, !engine.running else { return false }
+        switch item.kind {
+        case .video: return player != nil && !analysingSelectedVideo
+        case .photo: return correctedImage != nil && !previewBusy
+        }
     }
-    /// Turns the selected video 90° clockwise, for its preview and its export.
+    /// Turns the selected item 90° clockwise, for its preview and its export.
+    /// A photo draws both views again, so Original shows the same turn.
     func rotateSelected() {
         guard canRotateSelected, let item = selectedItem, engine.setRotation(item.id, item.rotation.next) else { return }
-        refreshPreview()
+        guard item.kind == .photo, let turned = selectedItem else { refreshPreview(); return }
+        previewTask?.cancel()
+        previewTask = Task {
+            do {
+                try await renderOriginalPhoto(turned)
+                try await renderCorrectedPhoto(turned)
+            } catch is CancellationError {
+            } catch { previewError = Failure.classify(error, operation: .preview).message }
+        }
     }
     private var previewGeneration = PreviewGeneration()
     private var runTask: Task<Void, Never>?
@@ -652,17 +664,24 @@ final class MacModel {
     private func buildPhotoPreview(_ item: BatchEngine.Item) async throws {
         let analysis = try await previewPhotos.analyze(item.url)
         photoAnalysis[item.id] = analysis
-        var s = settings; s.analysis = analysis
-        originalImage = try await previewPhotos.preview(item.url, settings: s, original: true, maxPixel: 1600)
+        try await renderOriginalPhoto(item)
         try Task.checkCancellation()
         try await renderCorrectedPhoto(item)
+    }
+
+    private func renderOriginalPhoto(_ item: BatchEngine.Item) async throws {
+        guard let analysis = photoAnalysis[item.id] else { return }
+        var s = settings; s.analysis = analysis
+        let image = try await previewPhotos.preview(item.url, settings: s, original: true, maxPixel: 1600, rotation: item.rotation)
+        try Task.checkCancellation()
+        originalImage = image
     }
 
     private func renderCorrectedPhoto(_ item: BatchEngine.Item) async throws {
         guard let analysis = photoAnalysis[item.id] else { return }
         var s = settings; s.analysis = analysis
         let image = try await previewPhotos.preview(item.url, settings: s, original: false, maxPixel: 1600,
-                                                    subjects: subjectChoice(for: item.id))
+                                                    subjects: subjectChoice(for: item.id), rotation: item.rotation)
         try Task.checkCancellation()
         correctedImage = image
         previewError = nil

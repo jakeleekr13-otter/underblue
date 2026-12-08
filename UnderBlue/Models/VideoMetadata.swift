@@ -1,7 +1,7 @@
 import AVFoundation
 import CoreImage
 
-/// A turn the user adds on top of the file's own orientation, clockwise as seen on screen.
+/// A turn the user adds on top of the file's own orientation, clockwise as seen on screen. Videos and photos use it.
 /// The file's orientation is always applied first. A wrong or missing tag can then be fixed by hand.
 enum VideoRotation: Int, CaseIterable, Sendable, Hashable {
     case none = 0, quarter = 90, half = 180, threeQuarters = 270
@@ -23,6 +23,15 @@ enum VideoRotation: Int, CaseIterable, Sendable, Hashable {
         guard self != .none else { return image }
         let turned = image.transformed(by: turn)
         return turned.transformed(by: CGAffineTransform(translationX: -turned.extent.minX, y: -turned.extent.minY))
+    }
+    /// A point on the turned image back on the image before the turn. Both are 0...1 from the top left.
+    func unturned(_ point: CGPoint) -> CGPoint {
+        switch self {
+        case .none: point
+        case .quarter: CGPoint(x: point.y, y: 1 - point.x)
+        case .half: CGPoint(x: 1 - point.x, y: 1 - point.y)
+        case .threeQuarters: CGPoint(x: 1 - point.y, y: point.x)
+        }
     }
 }
 

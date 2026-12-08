@@ -137,6 +137,7 @@ Notes for 8.1:
 | 9.1 | Fix: a video with a 90° or 270° orientation tag exported upside down | iPhone 1.1.15 (21). The Mac code is on `main`, for the next Mac build. | `VideoMetadata.ciTransform` |
 | 9.2 | Rotate button in the iPhone editor: 90° clockwise per press, preview and export alike | iPhone 1.1.15 (21) in the control row. iPhone 1.1.16 (22): on the preview's top right, below the player's top row (Jake, 16 Nov 2026). | `EditorView.swift`, `VideoRotation` |
 | 9.3 | Mac queue: Rotate per video, for its preview and its export | On `main`, for the next Mac build. | `PreviewPane.swift`, `BatchEngine.setRotation` |
+| 9.4 | Rotate in the iPhone photo editor: 90° clockwise per press. Preview, Compare and export use the same turn. The subject picker turns with the photo. | Built 8 Dec 2026, not released. The Mac queue turns photos too, per file. The iPhone batch has no Rotate (Jake, 8 Dec 2026). | `EditorView.swift`, `PreviewPane.swift`, `PhotoProcessor.preview/export`, `BatchEngine.setRotation` |
 
 Decided (Jake, 13 Nov 2026):
 

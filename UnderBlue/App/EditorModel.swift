@@ -57,9 +57,19 @@ final class EditorModel {
     /// From this length on, the editor warns that analysis and export take longer.
     static let longVideoSeconds = 45.0
     var metadata: VideoMetadata?
-    /// The user's turn on top of the file's orientation. The preview and the export both use it.
+    /// The user's turn on top of the file's orientation, for a video or a photo. The preview and the export both use it.
     var rotation = VideoRotation.none
     func rotate() { rotation = rotation.next }
+    /// A new turn: a photo renders its original preview (Compare) again too, then the corrected one.
+    func rotationChanged() async {
+        if media.kind == .photo {
+            do {
+                originalPreview = try await photos.preview(media.url, settings: settings, original: true, maxPixel: previewMaxPixel,
+                                                           rotation: rotation)
+            } catch is CancellationError { return } catch { report(error, operation: .preview) }
+        }
+        await refreshPreview()
+    }
     var isLongVideo: Bool { (metadata?.duration ?? 0) >= Self.longVideoSeconds }
     var videoAnalysis: VideoRestorationAnalysis?
     var capability = ExportCapability.photo
@@ -134,7 +144,7 @@ final class EditorModel {
                 // HDR photos keep HDR by default. A gain-map JPEG still shows as SDR where HDR isn't supported.
                 if capability.hdrAvailable { options.range = .hdr }
                 analyzing = false
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true)
+                originalPreview = try await photos.preview(media.url, settings: settings, original: true, rotation: rotation)
                 await refreshPreview()
             } else {
                 let metadata = try await SafeReadRetry().run(operation: .inspection) { try await MediaInspector().inspect(media.url) }
@@ -235,7 +245,7 @@ final class EditorModel {
         defer { if token == renderToken { previewRendering = false } }
         do {
             let rendered = try await photos.preview(media.url, settings: settings, original: false, maxPixel: previewMaxPixel,
-                                                    subjects: subjectChoice)
+                                                    subjects: subjectChoice, rotation: rotation)
             try Task.checkCancellation()
             preview = rendered
             previewFailures = 0
@@ -370,6 +380,7 @@ final class EditorModel {
         showExportOptions = false
         let chosenSettings = settings
         let chosenSubjects = subjectChoice
+        let chosenRotation = rotation
         var chosenOptions = options
         cancellationNotice = String(localized: "Export cancelled")
         let pause = ExportPause()
@@ -404,7 +415,7 @@ final class EditorModel {
                     try StorageCheck.require(bytes: 100_000_000)
                     output = try await photos.export(media.url, settings: chosenSettings, keepHDR: chosenOptions.range == .hdr,
                                                      format: chosenOptions.photoFormat, subjects: chosenSubjects,
-                                                     watermark: chosenOptions.watermark)
+                                                     watermark: chosenOptions.watermark, rotation: chosenRotation)
                 }
                 do {
                     try Task.checkCancellation()
@@ -514,9 +525,10 @@ final class EditorModel {
         subjects.useManual()
     }
     /// A press and hold in Manual: on a picked subject it removes that subject, elsewhere it adds the subject
-    /// under the point. One press at a time.
-    func pressSubject(at point: CGPoint) async {
+    /// under the point. One press at a time. `point` is on the preview as shown, so the turn is taken off first.
+    func pressSubject(at shown: CGPoint) async {
         guard media.kind == .photo, subjects.isManual, subjects.pressing == nil else { return }
+        let point = rotation.unturned(shown)
         if let index = subjects.press(at: point) { subjects.removePress(index); return }
         subjects.startPress(at: point)
         do {
@@ -547,7 +559,8 @@ final class EditorModel {
         previewMaxPixel = 3200
         Task {
             do {
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true, maxPixel: previewMaxPixel)
+                originalPreview = try await photos.preview(media.url, settings: settings, original: true, maxPixel: previewMaxPixel,
+                                                           rotation: rotation)
             } catch is CancellationError { } catch { report(error, operation: .preview) }
             await refreshPreview()
         }

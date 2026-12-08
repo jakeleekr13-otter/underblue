@@ -35,7 +35,7 @@ struct EditorView: View {
             .task { await model.load() }
             .task(id: model.settings) { if !model.loading { await model.refreshPreview() } }
             .task(id: model.comparing) { if !model.loading { await model.refreshPreview() } }
-            .task(id: model.rotation) { if !model.loading { await model.refreshPreview() } }
+            .task(id: model.rotation) { if !model.loading { await model.rotationChanged() } }
             .task(id: model.subjects.key) { if !model.loading { await model.refreshPreview() } }
             .task(id: PreciseModelLoader.shared.isReady) { if PreciseModelLoader.shared.isReady { await model.preciseModelReady() } }
             .onDisappear { model.close() }
@@ -102,17 +102,25 @@ struct EditorView: View {
                     ? { point in Task { await model.pressSubject(at: point) } } : nil
                 ZoomablePreview(image: preview, zoom: $zoom, overlayActive: picking, onZoomIn: { model.requestDetailPreview() },
                                 onHold: holding) { size in
+                    // The masks are on the file's own orientation. The picker is drawn unturned, then turned with the photo.
+                    let unturned = model.rotation.applied(to: size)
+                    Group {
                     if picking, model.subjects.isManual {
                         let pressed = model.subjects.pressed ?? .empty
-                        SubjectPicker(candidates: pressed, picks: Set(pressed.groups.map(\.id)), size: size, zoom: zoom.scale,
+                        SubjectPicker(candidates: pressed, picks: Set(pressed.groups.map(\.id)), size: unturned, zoom: zoom.scale,
                                       pressMode: true, pressing: model.subjects.pressing) { model.removeSubjectPress($0) }
                     } else if picking, let candidates = model.subjects.candidates {
                         SubjectPicker(candidates: candidates, picks: model.subjects.picks, tiers: model.subjects.tiers, tierPieces: model.subjects.tierPieces,
                                           tierDrawing: model.subjects.tierDrawing, tiersOff: model.subjects.tiersOff,
-                                          size: size, zoom: zoom.scale, onToggleTier: { model.toggleTier($0) }) { model.toggleSubject($0) }
+                                          size: unturned, zoom: zoom.scale, onToggleTier: { model.toggleTier($0) }) { model.toggleSubject($0) }
                     }
+                    }
+                    .frame(width: unturned.width, height: unturned.height)
+                    .rotationEffect(.degrees(Double(model.rotation.rawValue)))
+                    .frame(width: size.width, height: size.height)
                 }
                 .overlay(alignment: .topTrailing) { PreviewRenderingIndicator(active: model.previewRendering) }
+                .overlay(alignment: .topLeading) { rotateButton }
             }
             if model.loading {
                 if model.analyzing { VStack(spacing: 12) { longVideoNotice; ProgressView("Analyzing…") } }
@@ -136,9 +144,11 @@ struct EditorView: View {
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).clipped()
     }
-    /// Top right of the preview (Jake, 13 Nov 2026). Shown once the analysis ends and the preview is final.
+    /// Video: top right of the preview (Jake, 13 Nov 2026), below the player's top row. Photo: top left, because the
+    /// render spinner takes the top right. Shown once the analysis ends and the preview is final.
     /// Each press turns 90° clockwise. The file's own orientation is the start.
     @ViewBuilder private var rotateButton: some View {
+        let video = model.media.kind == .video
         if model.ready, !model.analyzing, !model.exporting {
             Button { model.rotate() } label: {
                 Image(systemName: "rotate.right").font(.title3.weight(.semibold))
@@ -147,10 +157,11 @@ struct EditorView: View {
             }
             // Below the player's own top row: its top-right control ends about 46 pt down and sat under
             // this button (iPhone 17 simulator, 16 Nov 2026). The middle and bottom controls stay clear.
-            .buttonStyle(.plain).padding(.top, 60).padding(.trailing, 12)
+            .buttonStyle(.plain).padding(.top, video ? 60 : 12).padding(video ? .trailing : .leading, 12)
             .accessibilityLabel("Rotate")
             .accessibilityValue(Text("\(model.rotation.rawValue)°"))
-            .accessibilityHint("Turn the video 90 degrees clockwise. Export uses the same turn.")
+            .accessibilityHint(video ? "Turn the video 90 degrees clockwise. Export uses the same turn."
+                                     : "Turn the photo 90 degrees clockwise. Export uses the same turn.")
         }
     }
     @ViewBuilder private var longVideoNotice: some View {

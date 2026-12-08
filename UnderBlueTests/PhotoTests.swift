@@ -109,6 +109,41 @@ final class PhotoTests: XCTestCase {
         XCTAssertEqual(result.colorSpace?.name, CGColorSpace.displayP3)
     }
 
+    /// The user's turn on a photo: preview and export swap the sides, and the left half ends up on top (90° clockwise).
+    func testPhotoPreviewAndExportFollowTheUsersTurn() async throws {
+        let url = try TemporaryFiles.makeURL(extension: "jpg")
+        defer { TemporaryFiles.remove(url) }
+        // Wide, red on the left and blue on the right. Core Image is y-up.
+        let red = CIImage(color: CIColor(red: 0.9, green: 0.1, blue: 0.1)).cropped(to: CGRect(x: 0, y: 0, width: 40, height: 40))
+        let blue = CIImage(color: CIColor(red: 0.1, green: 0.1, blue: 0.9)).cropped(to: CGRect(x: 40, y: 0, width: 40, height: 40))
+        try engine.context.writeJPEGRepresentation(of: red.composited(over: blue), to: url, colorSpace: FilterEngine.photoSpace)
+        let processor = PhotoProcessor()
+        let settings = FilterSettings(preset: .original)
+        let preview = try await processor.preview(url, settings: settings, original: true, rotation: .quarter)
+        XCTAssertEqual(preview.width, 40); XCTAssertEqual(preview.height, 80)
+        let output = try await processor.export(url, settings: settings, rotation: .quarter)
+        defer { TemporaryFiles.remove(output) }
+        let saved = try XCTUnwrap(CIImage(contentsOf: output))
+        XCTAssertEqual(saved.extent.size, CGSize(width: 40, height: 80))
+        for image in [CIImage(cgImage: preview), saved] {
+            // `pixel` reads the pixel at the origin, so each sample point is moved there first.
+            let top = pixel(image.transformed(by: CGAffineTransform(translationX: -20, y: -60)))
+            let bottom = pixel(image.transformed(by: CGAffineTransform(translationX: -20, y: -20)))
+            XCTAssertGreaterThan(top[0], top[2], "The red left half goes to the top")
+            XCTAssertGreaterThan(bottom[2], bottom[0], "The blue right half goes to the bottom")
+        }
+    }
+    /// A press on the turned preview lands on the same spot of the unturned photo.
+    func testUnturnedPointUndoesTheTurn() {
+        // The top left corner of the photo is the top right after 90°, the bottom right after 180°, the bottom left after 270°.
+        XCTAssertEqual(VideoRotation.quarter.unturned(CGPoint(x: 1, y: 0)), CGPoint(x: 0, y: 0))
+        XCTAssertEqual(VideoRotation.half.unturned(CGPoint(x: 1, y: 1)), CGPoint(x: 0, y: 0))
+        XCTAssertEqual(VideoRotation.threeQuarters.unturned(CGPoint(x: 0, y: 1)), CGPoint(x: 0, y: 0))
+        XCTAssertEqual(VideoRotation.none.unturned(CGPoint(x: 0.2, y: 0.7)), CGPoint(x: 0.2, y: 0.7))
+        // A point a quarter from the left on the top edge of the photo, after 90°: a quarter down the right edge.
+        XCTAssertEqual(VideoRotation.quarter.unturned(CGPoint(x: 1, y: 0.25)), CGPoint(x: 0.25, y: 0))
+    }
+
     /// The preview of a 6192 x 4128 photo at 1600 px had 1066.67 rows. The partial top row made the edge stages
     /// brighten the top of the preview (m5, 25 Oct 2026). Both sides must be whole pixels.
     func testDownscaledPreviewHasWholePixelSidesAndAFlatTopEdge() throws {

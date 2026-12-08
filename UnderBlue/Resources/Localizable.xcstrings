@@ -4963,6 +4963,47 @@
         }
       }
     },
+    "Turn the photo 90 degrees clockwise. Export uses the same turn." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn the photo 90 degrees clockwise. Export uses the same turn."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gira la foto 90 grados en el sentido de las agujas del reloj. La exportación usa el mismo giro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真を時計回りに90度回転します。書き出しにも同じ回転が使われます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 시계 방향으로 90도 회전합니다. 내보내기에도 같은 회전이 적용됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将照片顺时针旋转 90 度。导出时使用相同的旋转。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將照片順時針旋轉 90 度。輸出時使用相同的旋轉。"
+          }
+        }
+      }
+    },
     "Turn the video 90 degrees clockwise. Export uses the same turn." : {
       "extractionState" : "manual",
       "localizations" : {

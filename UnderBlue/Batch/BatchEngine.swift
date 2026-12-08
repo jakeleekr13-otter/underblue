@@ -25,7 +25,7 @@ final class BatchEngine {
         var error: String?
         /// The subjects this photo protects. Off (no lift) unless the Labs switch is on. A video ignores it.
         var subjects = SubjectChoice.off
-        /// The user's turn on top of the file's own orientation. A photo ignores it.
+        /// The user's turn on top of the file's own orientation, for a video or a photo.
         /// Each file starts from its own orientation tag, and only a file set by hand turns (per-file override).
         var rotation = VideoRotation.none
     }
@@ -76,11 +76,11 @@ final class BatchEngine {
         return true
     }
 
-    /// Sets the turn of one video that has not been saved yet. A run reads it when the video exports,
+    /// Sets the turn of one item that has not been saved yet. A run reads it when the item exports,
     /// so it is refused while running, and for a saved item, whose file would not change.
     @discardableResult
     func setRotation(_ id: Item.ID, _ rotation: VideoRotation) -> Bool {
-        guard !running, let item = items.first(where: { $0.id == id }), item.kind == .video, item.state != .done else { return false }
+        guard !running, let item = items.first(where: { $0.id == id }), item.state != .done else { return false }
         update(id) { $0.rotation = rotation }
         return true
     }
@@ -215,7 +215,7 @@ final class BatchEngine {
         catch { await workers.analysis.release(analysisSlot); await processor.forget(item.url); throw error }
         await workers.analysis.release(analysisSlot)
         update(item.id) { $0.state = .waiting }
-        let chosen = settings, format = workers.format, url = item.url, id = item.id, subjects = item.subjects
+        let chosen = settings, format = workers.format, url = item.url, id = item.id, subjects = item.subjects, turn = item.rotation
         let cost = workers.memory.cost(megapixels: Self.megapixels(ofPhoto: url))
         do {
             let output = try await workers.photo.run { slot in
@@ -225,7 +225,7 @@ final class BatchEngine {
                     await self.update(id) { $0.state = .exporting }
                     try StorageCheck.require(bytes: 100_000_000)
                     // Batch has no SDR/HDR choice: HDR photos stay HDR, SDR photos stay SDR.
-                    let file = try await workers.processors[slot].export(url, settings: chosen, keepHDR: !workers.trial && workers.preferHDR, format: format, subjects: subjects, watermark: workers.trial)
+                    let file = try await workers.processors[slot].export(url, settings: chosen, keepHDR: !workers.trial && workers.preferHDR, format: format, subjects: subjects, watermark: workers.trial, rotation: turn)
                     await workers.memory.release(reservation)
                     return file
                 } catch { await workers.memory.release(reservation); throw error }

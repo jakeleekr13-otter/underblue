@@ -124,8 +124,9 @@ final class RestorationEngine: Sendable {
 
     func combined(_ image: CIImage, plan: RestorationPlan, settings: FilterSettings,
                   filter: FilterEngine, subjectLift: SubjectLift? = nil) throws -> CIImage {
-        try combined(image, plan: plan, values: corrections(settings: settings, plan: plan),
-                     settings: settings, filter: filter, subjectLift: subjectLift)
+        let corrected = try combined(image, plan: plan, values: corrections(settings: settings, plan: plan),
+                                     settings: settings, filter: filter, subjectLift: subjectLift)
+        return LookTable.applied(to: corrected, settings: settings)
     }
 
     /// combined() with correction values the caller already made. Video mixes two scenes' values here.

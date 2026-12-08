@@ -79,9 +79,8 @@ final class CustomPresetTests: XCTestCase {
 
     // MARK: Preset
 
-    func testCustomIsLastWithAGearAndNaturalValues() {
-        XCTAssertEqual(DivePreset.allCases.last, .custom)
-        XCTAssertEqual(DivePreset.allCases, [.original, .natural, .tropical, .deep, .custom])
+    func testCustomHasAGearAndNaturalValues() {
+        XCTAssertEqual(DivePreset.allCases, [.original, .natural, .tropical, .deep, .lut, .custom])
         XCTAssertEqual(DivePreset.custom.symbolName, "gearshape")
         let c = DivePreset.custom, n = DivePreset.natural
         XCTAssertEqual([c.restoration, c.vibrance, c.castRemoval, c.contrast, c.saturation, c.clarity],

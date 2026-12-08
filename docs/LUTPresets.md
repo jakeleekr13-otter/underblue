@@ -1,8 +1,8 @@
 # LUT presets — plan
 
-Status: plan revised 24 Oct 2026. Nothing built. Order (Jake, 24 Oct 2026): the subject work (SubjectEmphasis.md, SubjectPicker.md), then [RestorationExperiments](RestorationExperiments.md), then this plan.
+Status (8 Dec 2026): the LUT preset and its pad are in the app (L7, iPhone editor, iPhone batch, Mac). The dot starts at the centre: the auto position (L5) and the guard run (L4) are still open.
 
-Update 26 Oct 2026: not started. Jake is not sure the presets are needed, because the restoration work went well. Decide before L2.
+History: on 26 Oct 2026 Jake was not sure the presets were needed. On 7 Dec 2026 he decided to build them.
 
 ## Goal
 
@@ -52,6 +52,34 @@ So the look function and the auto position rule are our own. The research only s
 | 8 | Saved user change | An offset from the auto position, not a fixed position. |
 | 9 | Video | One auto position per scene. It follows the existing scene cross-fade. |
 
+### Changes (Jake, 7 Dec 2026)
+
+- Build it. This answers the open question of 26 Oct 2026.
+- "LUT" is its own preset, next to Custom. It is not part of Custom.
+- Picking another preset resets the dot. Nothing is saved. This replaces decision 8.
+- No import of `.cube` files.
+- The controls must be easy to use.
+
+### UX (proposed, 7 Dec 2026)
+
+The LUT panel takes the place of the Intensity slider, as the Custom sliders do.
+
+| Rule | Reason |
+|---|---|
+| One square pad with one dot. A plain word at each of its four edges. | The user sees what each direction does |
+| A hollow ring marks the auto position. The dot starts on it. | The user can always find the way back |
+| A Reset button and a double tap move the dot back. No confirmation. (The button was "Auto" until Jake renamed it, 8 Dec 2026.) | Only one value pair is lost |
+| A haptic tick when the dot crosses the auto position. | Return without looking |
+| A drag moves the dot by the finger's movement. A tap does not jump it. | A stray touch does not change the look |
+| A drag on the pad never scrolls the panel. | The controls sit in a scroll view |
+| The preview follows the drag. | No apply button |
+| VoiceOver shows two adjustable values. Mac also takes arrow keys. | A pad alone is not accessible |
+| Compare keeps working as now. | No new compare control |
+| In a batch, the move applies to each item's own auto position. | Items differ |
+| Export uses the position on screen. | What you see is what you get |
+
+Axis words from L3 (7 Dec 2026): **Warmth** (cool ↔ warm) and **Water** (calm ↔ vivid).
+
 ### Rejected: the LUT replaces the colour part of our correction
 
 - `ColorCorrection.make` already computes values per photo, on a continuous scale. A fixed set of LUTs can only pick the nearest one. The fit gets worse.
@@ -86,19 +114,20 @@ Each stage ends with one artefact that can fail.
 |---|---|---|
 | L1 | Record the decisions. | The Decisions table above. Done 24 Oct 2026. |
 | L2 | Choose test scenes from `DeveloperMedia/eval` and `tune/`. Include RAW, JPEG and one multi-scene video. | A table: scene type, files, scene values |
-| L3 | Axis experiment. Pick 2 or 3 candidate axis pairs, for example tone and colour (as Apple does), or water hue and subject warmth. Render a 5 x 5 pad grid on a best, a middle and a worst scene. | Grid sheets. A decision line from Jake |
+| L3 | Axis experiment. Pick 2 or 3 candidate axis pairs, for example tone and colour (as Apple does), or water hue and subject warmth. Render a 5 x 5 pad grid on a best, a middle and a worst scene. | Grid sheets. A decision line from Jake. Done 7 Dec 2026. |
 | L4 | Build the look function for the chosen axes. Render the 4 pad corners and the grid on the L2 scenes. Run the guards: violet share, neon, pale surface pink, neutral ramp chroma, clipping. | A guard table. A corner that fails shrinks the pad range |
 | L5 | Auto position. Jake places the dot by eye on a few scenes first. Then a rule from the scene values (`waterRed`, `waterGreen`, `waterBlue`, `redLoss`, `cyanDominance`, `exposure`, depth spread) tries to match. | Count of scenes where the rule lands near Jake's dot |
 | L6 | HDR video path. | An HDR clip export. Highlight check against the same clip without the look. iPhone time and memory |
-| L7 | App: the preset tile and the pad on iPhone and Mac, for RAW, JPEG, video and batch. New UI strings in every app language. | Screenshots. Tests: the same scene gives the same auto position on both platforms |
+| L7 | App: the preset tile and the pad on iPhone and Mac, for RAW, JPEG, video and batch. New UI strings in every app language. | Screenshots. Tests: the same scene gives the same auto position on both platforms. 8 Dec 2026: pad in the iPhone editor, iPhone batch and Mac inspector. Auto position is still the centre (L5). No screenshots yet. |
 | L8 | Later: two LUTs mixed by the transmission matte (`RestorationExperiments.md`, Stage B). One pad axis moves the water LUT, the other the subject LUT. Video has no optical matte, so check the photo and video looks against each other. | Halo check on the B test frames. Decision line |
 
 ## Open items
 
-- The pad axes (L3).
+- ~~The pad axes (L3).~~ Done: Warmth (cool ↔ warm) and Water (calm ↔ vivid). Constants: `redFromGreen` 0.12, `blueCut` 0.06, `waterChromaGain` 0.22, `waterDarken` 0.07.
 - The auto position rule (L5).
 - Highlight handling: identity near white, or a cap (L4).
 - The pad range limits (L4). A user must not be able to ruin a good correction.
+- **Wider pad range** (Jake, 7 Dec 2026): give users the option to push harder than ±1.0. Decision deferred to after L4. If the guards pass at ±1.0, raise the constants and re-run guards to find the new safe limit.
 - The HDR video cost on iPhone (L6). Not measured.
 - The name in the app, for example "Auto Look".
 - Export and import of `.cube` files. Possible later. Not part of this plan.

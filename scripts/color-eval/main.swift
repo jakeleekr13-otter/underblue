@@ -373,6 +373,12 @@ for name in selected {
         }
     }
     var settings = FilterSettings(); settings.analysis = analysis
+    // HT_EVAL_LOOK="warmth,water" (-1...1) renders the LUT preset at that pad position (docs/LUTPresets.md).
+    if let spec = ProcessInfo.processInfo.environment["HT_EVAL_LOOK"] {
+        let v = spec.split(separator: ",").compactMap { Float($0) }
+        precondition(v.count == 2, "HT_EVAL_LOOK: warmth,water")
+        settings.preset = .lut; settings.look = LookPosition(warmth: v[0], water: v[1])
+    }
     // HT_EVAL_INTENSITY overrides the preset slider, to match a given app export.
     if let i = ProcessInfo.processInfo.environment["HT_EVAL_INTENSITY"], let v = Float(i) { settings.intensity = v }
     // HT_EVAL_CUSTOM="brightness,contrast,saturation,clarity,temperature" renders the Custom preset at those slider positions.
@@ -597,6 +603,7 @@ for name in selected {
             // The video entry point (correction values passed in), as video frames are rendered.
             outputs["uniform"] = (try? restoration.combined(source, plan: uniform, values: restoration.corrections(settings: settings, plan: uniform),
                                                             settings: settings, filter: engine, depthTrust: sceneTrust)) ?? current
+            outputs["uniform"] = LookTable.applied(to: outputs["uniform"]!, settings: settings)
             if videoA2, let base = try? restoration.combined(source, plan: uniform, values: restoration.corrections(settings: settings, plan: uniform),
                                                               settings: settings, filter: engine, video: true, depthTrust: sceneTrust) {
                 outputs["videobase"] = base

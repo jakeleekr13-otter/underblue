@@ -1,16 +1,19 @@
 import Foundation
 
 struct FilterSettings: Sendable, Equatable {
-    var preset: DivePreset = .natural
+    /// Picking another preset puts the LUT dot back (Jake, 7 Dec 2026).
+    var preset: DivePreset = .natural { didSet { if preset != oldValue { look = .zero } } }
+    /// Used only by the LUT preset. Not saved.
+    var look = LookPosition.zero
     static let defaultIntensity: Float = 0.8
     var intensity: Float = defaultIntensity
     var analysis: WaterAnalysis = .neutral
     /// Used only by the Custom preset. Every other preset ignores them.
     var adjustments = CustomAdjustments()
-    /// Custom has no intensity slider. It renders at the default intensity, so Custom at 0 equals Natural at its default.
+    /// Custom and LUT have no intensity slider. They render at the default intensity, so both at 0 equal Natural at its default.
     static let customStrength: Float = defaultIntensity
     /// The strength the pipelines blend with: the slider value, or customStrength for Custom.
-    var appliedIntensity: Float { preset == .custom ? Self.customStrength : intensity }
+    var appliedIntensity: Float { preset.hasFixedStrength ? Self.customStrength : intensity }
 }
 
 /// The Custom preset's five sliders. Each is a position in -1...1 (shown as -100...+100).

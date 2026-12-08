@@ -24,7 +24,10 @@ final class MacModel {
     private let defaults = UserDefaults.standard
 
     // MARK: Look and settings
-    var preset: DivePreset = .natural { didSet { if preset != oldValue { lookChanged() } } }
+    /// Picking another preset puts the LUT dot back, as on the iPhone (FilterSettings.preset).
+    var preset: DivePreset = .natural { didSet { if preset != oldValue { look = .zero; lookChanged() } } }
+    /// The LUT pad position. Not saved.
+    var look = LookPosition.zero { didSet { if look != oldValue { lookChanged() } } }
     var intensity: Float = 0.8 { didSet { if intensity != oldValue { lookChanged() } } }
     var adjustments: CustomAdjustments {
         didSet { if adjustments != oldValue { adjustmentStore.save(adjustments); lookChanged() } }
@@ -191,7 +194,7 @@ final class MacModel {
     #endif
 
     var settings: FilterSettings {
-        FilterSettings(preset: preset, intensity: intensity, analysis: .neutral,
+        FilterSettings(preset: preset, look: preset == .lut ? look : .zero, intensity: intensity, analysis: .neutral,
                        adjustments: preset == .custom ? adjustments : .zero)
     }
 

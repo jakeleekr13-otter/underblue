@@ -10,8 +10,9 @@ extension RestorationEngine {
             ? trust + (sceneTrust(moment.to, settings: settings, filter: filter, preservesHDR: preservesHDR) - trust) * moment.amount : trust
         let frame = try combined(image, plan: moment.plan(), values: moment.corrections(settings: settings, engine: self),
                                  settings: settings, filter: filter, video: true, depthTrust: mixedTrust)
-        guard let values = videoObjectColourValues(moment, settings: settings, filter: filter, preservesHDR: preservesHDR) else { return frame }
-        return videoObjectColour(frame, values: values)
+        let values = videoObjectColourValues(moment, settings: settings, filter: filter, preservesHDR: preservesHDR)
+        let coloured = values.map { videoObjectColour(frame, values: $0) } ?? frame
+        return preservesHDR ? coloured : LookTable.applied(to: coloured, settings: settings)
     }
 
     /// How far a scene's depth shows where the water is (depthTrust), measured on its keyframe's own depth map, since

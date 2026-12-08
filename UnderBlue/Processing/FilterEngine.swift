@@ -102,8 +102,9 @@ final class FilterEngine: Sendable {
 
     func apply(_ image: CIImage, settings: FilterSettings, lightDetail: Bool = true, coresWater: Bool = true) -> CIImage {
         guard settings.preset != .original else { return image }
-        return apply(image, correction: .make(analysis: settings.analysis, preset: settings.preset, adjustments: settings.adjustments),
-                     intensity: settings.appliedIntensity, lightDetail: lightDetail, coresWater: coresWater)
+        let corrected = apply(image, correction: .make(analysis: settings.analysis, preset: settings.preset, adjustments: settings.adjustments),
+                              intensity: settings.appliedIntensity, lightDetail: lightDetail, coresWater: coresWater)
+        return LookTable.applied(to: corrected, settings: settings)
     }
     /// `violetCalm` false leaves the violet calm to the caller: RestorationEngine.combined runs it once
     /// on the blended output.

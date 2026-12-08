@@ -210,6 +210,8 @@ struct EditorView: View {
             if model.settings.preset == .custom {
                 // Custom has no intensity: it renders at the default intensity (0.8) and has its own sliders.
                 CustomAdjustmentControls(adjustments: $model.settings.adjustments).padding(.horizontal).disabled(busy)
+            } else if model.settings.preset == .lut {
+                LookPadControls(look: $model.settings.look).disabled(busy)
             } else {
                 VStack {
                     HStack { Text("Intensity"); Spacer(); Text(model.settings.intensity, format: .percent.precision(.fractionLength(0))).monospacedDigit() }

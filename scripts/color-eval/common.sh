@@ -32,7 +32,7 @@ build_eval() {
         $src/RestorationEngine.swift $src/RestorationMath.swift $src/RestorationEngine+ObjectColour.swift \
         $src/RestorationEngine+DepthTrust.swift $src/FilterEngine+WaterCalm.swift $src/FilterEngine+Analysis.swift \
         $src/WaterModelEstimator.swift $src/DepthEstimator.swift $src/SubjectMask.swift \
-        $src/SubjectTiers.swift $src/SubjectCandidates.swift $src/PhotoOrbs.swift $HERE/PlanUniform.swift \
+        $src/SubjectTiers.swift $src/SubjectCandidates.swift $src/PhotoOrbs.swift $src/LookTable.swift $HERE/PlanUniform.swift \
         > $out/build.log 2>&1 || { echo "harness build failed, see $out/build.log"; return 1; }
     ln -sfn $MODEL $out/DepthAnythingV2SmallF16P6.mlmodelc
 }

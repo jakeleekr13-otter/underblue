@@ -257,7 +257,7 @@ struct ColorCorrection: Sendable, Equatable {
         // bound it: at +1 the water gains at most about a third more chroma.
         let seenLCh = oklch(seen), later = 1.45 * max(0.5, v.saturation - userSaturation)
         // Natural Dive keeps the plain ceiling; a preset may calm neon water further (DivePreset.waterChroma).
-        let ceiling = preset == .natural ? 0.1 / later : 0.1 / later * preset.waterChroma
+        let ceiling = preset == .natural || preset == .lut ? 0.1 / later : 0.1 / later * preset.waterChroma
         let target = waterTarget(seenLCh, waterType: type, murky: scene.deep * scene.haze, keep: keep, source: oklch(water),
                                  ceiling: ceiling, murkyFloor: 0.22 / later, goal: waterHue(for: preset, scene: scene))
         // More chroma than the water has is only for murky water; elsewhere it would push
@@ -382,7 +382,7 @@ struct ColorCorrection: Sendable, Equatable {
     /// The preset terms (Tropical, Deep Dive). Natural Dive and Custom have none: Natural's values
     /// are the base for Custom. Writes warmth, shadowLift, waterSaturation.
     private static func presetRules(_ v: inout Self, analysis: WaterAnalysis, preset: DivePreset, scene: SceneFactors) {
-        if preset != .natural, preset != .custom {
+        if preset != .natural, preset != .custom, preset != .lut {
             v.warmth = preset.warmth * min(1, analysis.castStrength * 4)
             v.shadowLift += preset.shadowBoost
             // The preset's extra saturation is meant for subjects. Water-like pixels give it back, so they

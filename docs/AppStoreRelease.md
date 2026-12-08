@@ -1,8 +1,19 @@
 # App Store release checklist
 
-Last reviewed: 2026-11-16
+Last reviewed: 2026-12-08
 
-## Current release: iPhone 1.1.16 (build 22), 16 Nov 2026
+## Current release: iPhone 1.1.17 (build 23), 8 Dec 2026
+
+Released together with Mac 1.0.2 (3) (see MacAppStoreRelease.md).
+
+- 1.1.17 (23) was uploaded to App Store Connect on 8 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
+- Submitted for App Review by Jake on 8 Dec 2026.
+- Archive: `~/Library/Developer/Xcode/Archives/2026-12-08/UnderBlue 1.1.17 (23).xcarchive`. Checked: app and share extension are both 1.1.17 (23); dSYMs for both.
+- New since 1.1.16: the LUT preset with its 2D pad (`LUTPresets.md`). The dot starts at the centre; the auto position is not done.
+- Release note: `AppStoreMetadata.md`, "What's New (1.1.17)".
+- Tests: not run for this upload.
+
+## iPhone 1.1.16 (build 22), 16 Nov 2026 (history)
 
 iPhone only. The Mac targets stay at 1.0 (1).
 

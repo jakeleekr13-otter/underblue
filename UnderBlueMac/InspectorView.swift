@@ -12,7 +12,7 @@ struct InspectorView: View {
                     ForEach(DivePreset.allCases) { Text($0.localizedName).tag($0) }
                 }
                 .pickerStyle(.radioGroup).labelsHidden()
-                if model.preset != .original && model.preset != .custom {
+                if model.preset != .original && !model.preset.hasFixedStrength {
                     LabeledContent("Intensity") {
                         Slider(value: $model.intensity, in: 0...1)
                     }
@@ -20,6 +20,9 @@ struct InspectorView: View {
             }
             if model.preset == .custom {
                 Section("Custom") { CustomAdjustmentControls(adjustments: $model.adjustments) }
+            }
+            if model.preset == .lut {
+                Section("LUT") { LookPadControls(look: $model.look, side: 160) }
             }
             Section("Photos") {
                 Picker("Format", selection: $model.format) {

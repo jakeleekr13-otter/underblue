@@ -158,7 +158,9 @@ struct LookControls: View {
                     HStack(spacing: 10) { ForEach(DivePreset.allCases) { presetButton($0) } }
                 }
             }
-            if look.preset != .custom {
+            if look.preset == .lut {
+                LookPadControls(look: $look.position)
+            } else if !look.preset.hasFixedStrength {
                 HStack {
                     Text("Intensity")
                     Slider(value: $look.intensity, in: 0...1).accessibilityLabel("Filter intensity")

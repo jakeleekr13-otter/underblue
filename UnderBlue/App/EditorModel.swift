@@ -568,6 +568,8 @@ final class EditorModel {
     func memoryWarning() {
         let failure = Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0)
         Task { await diagnostics.record(failure, operation: .export) }
+        // Drops the cached preview buffers too (up to about 110 MB at 3200 px). The next change renders them again.
+        Task { await photos.clearCaches() }
         // Later previews go back to the standard size, for the rest of this edit; the current ones stay on screen.
         previewMaxPixel = 1600
         detailPreviewBlocked = true

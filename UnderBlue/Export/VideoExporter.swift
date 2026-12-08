@@ -53,6 +53,9 @@ actor VideoExporter {
         guard ProcessInfo.processInfo.thermalState != .critical else { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
         try Task.checkCancellation()
         let hdr = options.range == .hdr
+        // The look is SDR only for now (docs/LUTPresets.md, L6).
+        var settings = settings
+        if hdr { settings.look = .zero }
         guard !hdr || metadata.hdrExportable else { throw UnderBlueError.unsupported }
         let restoration = settings.preset == .original ? nil : restorationAnalysis
         let asset = AVURLAsset(url: url)

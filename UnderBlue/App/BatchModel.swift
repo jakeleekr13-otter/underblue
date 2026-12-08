@@ -9,10 +9,16 @@ final class BatchModel: Identifiable {
     nonisolated static let thumbnailPixels: CGFloat = 400
 
     struct Look: Equatable, Sendable {
-        var preset: DivePreset = .natural
+        /// Picking another preset puts the LUT dot back (FilterSettings.preset).
+        var preset: DivePreset = .natural { didSet { if preset != oldValue { position = .zero } } }
         var intensity: Float = 0.8
-        /// Custom renders at the default intensity, so two Custom looks match whatever their intensity.
-        static func == (a: Self, b: Self) -> Bool { a.preset == b.preset && (a.preset == .custom || a.intensity == b.intensity) }
+        /// The LUT pad position. Each photo applies it to its own auto position.
+        var position = LookPosition.zero
+        /// Custom and LUT render at the default intensity, so their intensity does not count. Only LUT reads the position.
+        static func == (a: Self, b: Self) -> Bool {
+            a.preset == b.preset && (a.preset.hasFixedStrength || a.intensity == b.intensity)
+                && (a.preset != .lut || a.position == b.position)
+        }
     }
     enum State: Equatable { case loading, ready, failed, saved, saveFailed }
     struct Item: Identifiable {
@@ -78,7 +84,7 @@ final class BatchModel: Identifiable {
     func look(for item: Item) -> Look { item.override ?? shared }
     func settings(for item: Item) -> FilterSettings {
         let look = look(for: item)
-        return FilterSettings(preset: look.preset, intensity: look.intensity, analysis: item.analysis ?? .neutral,
+        return FilterSettings(preset: look.preset, look: look.preset == .lut ? look.position : .zero, intensity: look.intensity, analysis: item.analysis ?? .neutral,
                               adjustments: look.preset == .custom ? adjustments : .zero)
     }
 

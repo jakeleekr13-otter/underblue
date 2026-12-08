@@ -37,6 +37,10 @@ actor PhotoProcessor {
     private var candidates: [URL: SubjectCandidates?] = [:]
     /// Tier maps per photo, nil when a photo has none. Made once: they do not follow the preset.
     private var tierMaps: [URL: SubjectTiers?] = [:]
+    /// The last preview before the LUT look and the turn, rendered into a buffer: one original, one corrected.
+    /// Both steps come last in preview(), so a pad drag or a turn only redoes them, not the whole correction.
+    private struct PreviewBaseKey: Equatable { let url: URL; let settings: FilterSettings; let maxPixel: CGFloat; let subjects: SubjectChoice }
+    private var previewBases: [Bool: (key: PreviewBaseKey, image: CIImage)] = [:]
     private var recordedRenderFallback = false
     private var recordedKernelFallback = false
     #if DEBUG
@@ -50,7 +54,7 @@ actor PhotoProcessor {
     }
 
     /// Frees Core Image's cached data for this processor (CIContext.clearCaches).
-    func clearCaches() { engine.context.clearCaches() }
+    func clearCaches() { engine.context.clearCaches(); previewBases = [:] }
 
     func open(_ url: URL) throws -> CIImage {
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true { return try openRAW(url) }
@@ -201,12 +205,24 @@ actor PhotoProcessor {
     func preview(_ url: URL, settings: FilterSettings, original: Bool, maxPixel: CGFloat = 1600,
                  subjects: SubjectChoice = .off, rotation: VideoRotation = .none) async throws -> CGImage {
         try Task.checkCancellation()
-        let source = engine.sdr(try open(url))
-        let plan = original ? nil : try await plan(for: url, source: source, subjects: subjects)
-        let small = FilterEngine.downscaled(source, maxPixel: maxPixel)
-        let chosen = Self.settings(settings, for: subjects) { engine.analyze(source, subjects: $0) }
-        let result = rotation.apply(original ? small : processed(cleaned(small, source: source, url: url, settings: chosen, plan: plan),
-                                                                 settings: chosen, plan: plan))
+        var plain = settings
+        plain.look = .zero
+        let key = PreviewBaseKey(url: url, settings: original ? FilterSettings() : plain, maxPixel: maxPixel, subjects: original ? .off : subjects)
+        let base: CIImage
+        if let hit = previewBases[original], hit.key == key {
+            base = hit.image
+        } else {
+            let source = engine.sdr(try open(url))
+            let plan = original ? nil : try await plan(for: url, source: source, subjects: subjects)
+            let small = FilterEngine.downscaled(source, maxPixel: maxPixel)
+            let chosen = Self.settings(plain, for: subjects) { engine.analyze(source, subjects: $0) }
+            let made = original ? small : processed(cleaned(small, source: source, url: url, settings: chosen, plan: plan),
+                                                    settings: chosen, plan: plan)
+            try Task.checkCancellation()
+            base = engine.materializedIfLarge(made, above: 0)
+            previewBases[original] = (key, base)
+        }
+        let result = rotation.apply(original ? base : LookTable.applied(to: base, settings: settings))
         guard let rendered = engine.context.createCGImage(result, from: result.extent, format: .RGBA8, colorSpace: FilterEngine.photoSpace) else { throw UnderBlueError.unreadable }
         return rendered
     }

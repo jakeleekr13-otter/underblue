@@ -3,7 +3,16 @@
 Created: 2026-10-20. Updated: 2026-10-20 (later the same day). The Mac app is built; see [MacApp.md](MacApp.md) for the state. This file is stage 8 of that plan.
 It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md](AppStoreMetadata.md) (iOS).
 
-## Current release: Mac 1.0.1 (build 2), 17 Nov 2026
+## Current release: Mac 1.0.2 (build 3), 8 Dec 2026
+
+- 1.0.2 (3) was uploaded to App Store Connect on 8 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
+- Submitted for App Review by Jake on 8 Dec 2026.
+- Release note: the English line of `AppStoreMetadata.md`, "What's New (1.1.17)".
+- Archive: `~/Library/Developer/Xcode/Archives/2026-12-08/UnderBlue Mac 1.0.2 (3).xcarchive`. Checked: app and share extension are both 1.0.2 (3); dSYMs for both.
+- New since 1.0.1: the LUT preset with its 2D pad in the inspector (`LUTPresets.md`).
+- Tests: not run for this upload.
+
+## Mac 1.0.1 (build 2), 17 Nov 2026 (history)
 
 - 1.0 (1) passed App Review (Jake, 17 Nov 2026).
 - 1.0.1 (2) was uploaded to App Store Connect on 17 Nov 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.

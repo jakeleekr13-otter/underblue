@@ -180,6 +180,22 @@ UnderBlue está pensada para los recuerdos del buceo recreativo. No es una herra
 
 **Spanish (Spain):** buceo,submarinismo,snorkel,fotosub,submarino,fotos,vídeo,arrecife,coral,corregir,filtro,restaurar (98 bytes)
 
+## What's New (1.1.17)
+
+Jake, 8 Dec 2026: names the new LUT preset. Jake enters it in App Store Connect. Mac 1.0.2 uses the English line only (the Mac record has English only).
+
+**English:** New LUT preset: add a look on top of Natural, set with one pad.
+
+**Korean:** 새 LUT 프리셋: 패드 하나로 Natural 위에 룩을 더합니다.
+
+**Japanese:** 新しいLUTプリセット：パッドひとつでNaturalにルックを重ねられます。
+
+**Simplified Chinese:** 新增 LUT 预设：用一个调节板在 Natural 之上叠加风格。
+
+**Traditional Chinese:** 新增 LUT 預設：用一個調整板在 Natural 之上疊加風格。
+
+**Spanish (Spain):** Nuevo preset LUT: añade un estilo sobre Natural con un solo panel.
+
 ## What's New (1.1.16)
 
 Jake, 16 Nov 2026: the general note again, as in 1.1.13. Jake enters it in App Store Connect.

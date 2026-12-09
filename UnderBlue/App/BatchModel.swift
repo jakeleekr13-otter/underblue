@@ -230,10 +230,14 @@ final class BatchModel: Identifiable {
         saveTask?.cancel()
     }
 
+    /// A memory warning frees the caches and lets Save All go on. It no longer stops the run: one 20 MP ARW export
+    /// raised 9 to 16 warnings on an iPhone 17 and still finished, and so did the next photos (9 Dec 2026). Stopping
+    /// at the first warning saved 1 of 3 photos. A photo that really fails is counted as "Couldn’t save".
     func memoryWarning() {
         let failure = Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0)
         Task { await diagnostics.record(failure, operation: .export) }
-        stop(because: failure.message)
+        let photos = photos
+        Task { await photos.clearCaches() }
     }
 
     func recordPreviewFailure(_ error: Error) async { await record(error, operation: .preview) }

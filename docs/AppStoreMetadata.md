@@ -32,11 +32,12 @@
 
 UnderBlue brings believable colour and clarity back to underwater photos and videos.
 
-Choose a photo or video, pick a look, and compare it with the original. Adjust the look's intensity, or use Custom to set brightness, contrast, saturation, clarity and temperature yourself. Behind the scenes, UnderBlue uses depth-aware underwater restoration to reduce colour loss and backscatter while keeping the result natural and temporally stable.
+Choose a photo or video, pick a look, and compare it with the original. Adjust the look's intensity. Use LUT to move one dot on a pad, from cool to warm and from calm to vivid. Or use Custom to set brightness, contrast, saturation, clarity and temperature yourself. Behind the scenes, UnderBlue uses depth-aware underwater restoration to reduce colour loss and backscatter while keeping the result natural and temporally stable.
 
 Features:
 
 • Natural Dive, Tropical and Deep Dive looks
+• LUT look: one pad, from cool to warm and from calm to vivid
 • Custom look with five adjustment sliders
 • Depth-aware photo and video restoration
 • Temporally stabilized video correction
@@ -55,11 +56,12 @@ UnderBlue is designed for recreational diving memories. It is not a scientific c
 
 UnderBlue는 수중 사진과 영상에서 사라진 색과 선명함을 자연스럽게 되살립니다.
 
-사진이나 영상을 선택하고 원하는 효과를 고른 뒤 원본과 비교하세요. 효과의 강도를 조절하거나, ‘사용자’ 효과에서 밝기·대비·채도·선명도·색온도를 직접 맞출 수 있습니다. 내부적으로는 깊이 인식 수중 복원 기술을 사용해 색 손실과 후방 산란을 줄이면서도 결과가 과장되거나 영상의 색이 흔들리지 않도록 처리합니다.
+사진이나 영상을 선택하고 원하는 효과를 고른 뒤 원본과 비교하세요. 효과의 강도를 조절하세요. ‘LUT’ 효과에서는 패드 위의 점 하나로 차갑게부터 따뜻하게까지, 차분하게부터 선명하게까지 색감을 바꿀 수 있습니다. ‘사용자’ 효과에서는 밝기·대비·채도·선명도·색온도를 직접 맞출 수 있습니다. 내부적으로는 깊이 인식 수중 복원 기술을 사용해 색 손실과 후방 산란을 줄이면서도 결과가 과장되거나 영상의 색이 흔들리지 않도록 처리합니다.
 
 주요 기능:
 
 • 내추럴 다이브, 트로피컬, 딥 다이브 효과
+• 패드 하나로 색감을 바꾸는 ‘LUT’ 효과(차갑게–따뜻하게, 차분하게–선명하게)
 • 조절 슬라이더 5개를 갖춘 ‘사용자’ 효과
 • 깊이 인식 사진·영상 복원
 • 프레임마다 색이 깜빡이지 않는 안정적인 영상 보정
@@ -78,11 +80,12 @@ UnderBlue는 레저 다이빙의 추억을 위한 앱이며 과학적 색 측정
 
 UnderBlueは、水中の写真とビデオに自然な色と鮮明さを取り戻します。
 
-写真やビデオを読み込んで効果を選び、オリジナルと比較してみましょう。効果の強度を調整したり、「カスタム」で明るさ・コントラスト・彩度・明瞭度・色温度を自分で設定したりできます。UnderBlueは深度を考慮した水中補正で、色の減衰と、浮遊物による白いもや（後方散乱）を抑えます。仕上がりは自然で、ビデオでも色が安定します。
+写真やビデオを読み込んで効果を選び、オリジナルと比較してみましょう。効果の強度を調整できます。「LUT」では、パッド上の点ひとつで、クールからウォーム、おだやかからビビッドまで色合いを変えられます。「カスタム」では、明るさ・コントラスト・彩度・明瞭度・色温度を自分で設定できます。UnderBlueは深度を考慮した水中補正で、色の減衰と、浮遊物による白いもや（後方散乱）を抑えます。仕上がりは自然で、ビデオでも色が安定します。
 
 主な機能：
 
 • ナチュラルダイブ、トロピカル、ディープダイブの3つの効果
+• パッドひとつで色合いを変える「LUT」（クール〜ウォーム、おだやか〜ビビッド）
 • 5つの調整スライダーを備えた「カスタム」
 • 深度を考慮した写真とビデオの補正
 • フレーム間で色を安定させるビデオ補正
@@ -101,11 +104,12 @@ UnderBlueはレジャーダイビングの思い出のためのアプリです�
 
 UnderBlue 为水下照片和视频还原自然的色彩与清晰度。
 
-导入照片或视频，选择效果，然后与原始画面对比。你可以调整效果的强度，也可以在“自定义”中自行设置亮度、对比度、饱和度、清晰度和色温。UnderBlue 采用深度感知的水下还原技术，减少色彩衰减和悬浮物造成的白色雾感（后向散射），同时保持画面自然，视频色彩也稳定。
+导入照片或视频，选择效果，然后与原始画面对比。你可以调整效果的强度。在“LUT”中，只需在调节板上移动一个点，即可在冷色与暖色、平静与鲜艳之间调整色调。在“自定义”中，你可以自行设置亮度、对比度、饱和度、清晰度和色温。UnderBlue 采用深度感知的水下还原技术，减少色彩衰减和悬浮物造成的白色雾感（后向散射），同时保持画面自然，视频色彩也稳定。
 
 主要功能：
 
 • 自然潜水、热带、深潜三种效果
+• 用一个调节板调整色调的“LUT”（冷色–暖色，平静–鲜艳）
 • 带有 5 个调节滑块的“自定义”
 • 深度感知的照片和视频还原
 • 帧与帧之间色彩稳定的视频校正
@@ -124,11 +128,12 @@ UnderBlue 专为记录休闲潜水回忆而设计，不是科学测色工具，�
 
 UnderBlue 為水下照片與影片還原自然的色彩與清晰度。
 
-匯入照片或影片，選擇效果，然後與原始畫面比較。你可以調整效果的強度，也可以在「自訂」中自行設定亮度、對比度、飽和度、清晰度和色溫。UnderBlue 採用深度感知的水下還原技術，減少色彩衰減和懸浮物造成的白色霧感（後向散射），同時保持畫面自然，影片色彩也穩定。
+匯入照片或影片，選擇效果，然後與原始畫面比較。你可以調整效果的強度。在「LUT」中，只需在調整板上移動一個點，即可在冷色與暖色、平靜與鮮艷之間調整色調。在「自訂」中，你可以自行設定亮度、對比度、飽和度、清晰度和色溫。UnderBlue 採用深度感知的水下還原技術，減少色彩衰減和懸浮物造成的白色霧感（後向散射），同時保持畫面自然，影片色彩也穩定。
 
 主要功能：
 
 • 自然潛水、熱帶、深潛三種效果
+• 用一個調整板調整色調的「LUT」（冷色–暖色，平靜–鮮艷）
 • 具備 5 個調整滑桿的「自訂」
 • 深度感知的照片與影片還原
 • 每一格畫面色彩穩定的影片校正
@@ -147,11 +152,12 @@ UnderBlue 專為記錄休閒潛水回憶而設計，不是科學測色工具，�
 
 UnderBlue devuelve un color realista y la nitidez a tus fotos y vídeos submarinos.
 
-Elige una foto o un vídeo, escoge un efecto y compáralo con el original. Ajusta la intensidad del efecto o usa Personalizado para ajustar a tu gusto el brillo, el contraste, la saturación, la claridad y la temperatura. Por dentro, UnderBlue usa una restauración submarina que tiene en cuenta la profundidad. Así reduce la pérdida de color y el velo de las partículas en suspensión, con un resultado natural y estable de un fotograma a otro.
+Elige una foto o un vídeo, escoge un efecto y compáralo con el original. Ajusta la intensidad del efecto. Con LUT, mueve un solo punto en un panel para pasar de frío a cálido y de suave a vívido. O usa Personalizado para ajustar a tu gusto el brillo, el contraste, la saturación, la claridad y la temperatura. Por dentro, UnderBlue usa una restauración submarina que tiene en cuenta la profundidad. Así reduce la pérdida de color y el velo de las partículas en suspensión, con un resultado natural y estable de un fotograma a otro.
 
 Funciones:
 
 • Efectos Buceo natural, Tropical y Buceo profundo
+• Efecto LUT: un solo panel, de frío a cálido y de suave a vívido
 • Efecto Personalizado con cinco controles deslizantes
 • Restauración de fotos y vídeos según la profundidad
 • Corrección de vídeo estable, sin parpadeos de color

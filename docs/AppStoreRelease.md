@@ -7,7 +7,8 @@ Last reviewed: 2026-12-09
 iPhone only. The Mac targets stay at 1.0.2 (3).
 
 - 1.1.18 (24) was uploaded to App Store Connect on 9 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Not submitted for App Review here. Jake submits it.
+- Submitted for App Review by Jake on 9 Dec 2026.
+- Description: the LUT preset was added in all six languages (`AppStoreMetadata.md`, 9 Dec 2026). Jake entered it in App Store Connect; the entered text was not checked here.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-09/UnderBlue 1.1.18 (24).xcarchive`. Checked: app and share extension are both 1.1.18 (24); dSYMs for both.
 - New since 1.1.17 (found in a flow check, 9 Dec 2026):
   - Batch Save All no longer stops at the first iOS memory warning. A 20 MP ARW export raised 9 to 16 warnings on an iPhone 17 and still finished, so a run with an ARW saved 1 of 3. Jake then saved 3 of 3 on the iPhone 17 (Debug build).

@@ -180,6 +180,22 @@ UnderBlue está pensada para los recuerdos del buceo recreativo. No es una herra
 
 **Spanish (Spain):** buceo,submarinismo,snorkel,fotosub,submarino,fotos,vídeo,arrecife,coral,corregir,filtro,restaurar (98 bytes)
 
+## What's New (1.1.18)
+
+Jake, 9 Dec 2026: say only that performance and stability improved. The changes are listed in `AppStoreRelease.md`. Jake enters it in App Store Connect.
+
+**English:** Improved performance and stability.
+
+**Korean:** 성능과 안정성을 높였습니다.
+
+**Japanese:** パフォーマンスと安定性を向上しました。
+
+**Simplified Chinese:** 提升了性能和稳定性。
+
+**Traditional Chinese:** 提升了效能與穩定性。
+
+**Spanish (Spain):** Mejoras de rendimiento y estabilidad.
+
 ## What's New (1.1.17)
 
 Jake, 8 Dec 2026: names the new LUT preset. Jake enters it in App Store Connect. Mac 1.0.2 uses the English line only (the Mac record has English only).

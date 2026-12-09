@@ -21,6 +21,16 @@ struct BatchView: View {
                 FoldPanes(fold: fold, height: geometry.size.height, first: grid) { paneHeight in
                     ScrollView { controls(presetGrid: fold.axis == .horizontal).frame(maxWidth: .infinity, minHeight: paneHeight, alignment: .center) }
                 }
+            } else if geometry.size.width > geometry.size.height {
+                // Landscape: the controls sit beside the grid, as in the editor. In the bottom bar the LUT pad pushed
+                // Save All below a 402 pt high screen (iPhone 17, 9 Dec 2026). The looks scroll; Save All stays put.
+                HStack(spacing: 0) {
+                    grid
+                    VStack(spacing: 0) {
+                        ScrollView { lookSection(presetGrid: false, padSide: Self.sidePad).padding(.top, 8) }
+                        saveSection.padding(.bottom, 8)
+                    }.padding(.horizontal).frame(width: Self.sideWidth(geometry.size.width)).background(.bar)
+                }
             } else {
                 grid.safeAreaInset(edge: .bottom) { controls().background(.bar) }
             }
@@ -98,7 +108,18 @@ struct BatchView: View {
         }
     }
 
+    /// The side panel in landscape. The LUT pad is smaller there, so the pad and its readouts fit beside each other.
+    nonisolated static let sidePad: CGFloat = 170
+    nonisolated static func sideWidth(_ width: CGFloat) -> CGFloat { min(400, width * 0.5) }
+
     private func controls(presetGrid: Bool = false) -> some View {
+        VStack(spacing: 12) {
+            lookSection(presetGrid: presetGrid)
+            saveSection
+        }.padding(.horizontal).padding(.vertical, 8)
+    }
+
+    private func lookSection(presetGrid: Bool, padSide: CGFloat = LookControls.defaultPad) -> some View {
         @Bindable var model = model
         return VStack(spacing: 12) {
             HStack {
@@ -116,16 +137,21 @@ struct BatchView: View {
                     .buttonStyle(.bordered).frame(minHeight: 44)
                     .accessibilityValue(model.comparing ? "Original" : "Corrected")
             }
-            LookControls(look: $model.shared, grid: presetGrid)
+            LookControls(look: $model.shared, grid: presetGrid, padSide: padSide)
             if model.shared.preset == .custom {
                 // The bar sits over the grid, so the five sliders scroll instead of covering it.
                 ScrollView { CustomAdjustmentControls(adjustments: $model.adjustments) }.frame(maxHeight: 200)
             }
+        }
+    }
+
+    private var saveSection: some View {
+        VStack(spacing: 12) {
             Button { model.saveAll(purchases: purchases, trial: trial) } label: {
                 Text("Save All (\(model.pendingCount))").frame(maxWidth: .infinity, minHeight: 44)
             }.buttonStyle(.borderedProminent).disabled(model.pendingCount == 0)
             if !purchases.isPro { Text("Free export with an UnderBlue watermark.").font(.footnote).foregroundStyle(.secondary) }
-        }.padding(.horizontal).padding(.vertical, 8)
+        }
     }
 
     private var savingProgress: some View {
@@ -147,6 +173,9 @@ struct LookControls: View {
     @Binding var look: BatchModel.Look
     /// A two-column grid instead of one row that scrolls sideways. Used in a narrow, tall pane.
     var grid = false
+    /// The LUT pad's side (LookPadControls.side).
+    var padSide: CGFloat = Self.defaultPad
+    nonisolated static let defaultPad: CGFloat = 210
     var body: some View {
         VStack(spacing: 12) {
             if grid {
@@ -159,7 +188,7 @@ struct LookControls: View {
                 }
             }
             if look.preset == .lut {
-                LookPadControls(look: $look.position)
+                LookPadControls(look: $look.position, side: padSide)
             } else if !look.preset.hasFixedStrength {
                 HStack {
                     Text("Intensity")
@@ -203,6 +232,13 @@ struct BatchDetailView: View {
                     FoldPanes(fold: fold, height: geometry.size.height, first: pager) { paneHeight in
                         ScrollView { detailControls(grid: fold.axis == .horizontal).frame(maxWidth: .infinity, minHeight: paneHeight, alignment: .center) }
                     }
+                } else if geometry.size.width > geometry.size.height {
+                    // Landscape: the controls beside the photo, so the LUT pad never squeezes the photo away.
+                    HStack(spacing: 0) {
+                        pager
+                        ScrollView { detailControls(grid: false, padSide: BatchView.sidePad).padding(.top, 8) }
+                            .frame(width: BatchView.sideWidth(geometry.size.width))
+                    }
                 } else {
                     VStack(spacing: 12) {
                         pager
@@ -233,7 +269,7 @@ struct BatchDetailView: View {
         }.tabViewStyle(.page(indexDisplayMode: .never))
     }
 
-    @ViewBuilder private func detailControls(grid: Bool) -> some View {
+    @ViewBuilder private func detailControls(grid: Bool, padSide: CGFloat = LookControls.defaultPad) -> some View {
         if let item {
             VStack(spacing: 12) {
                 HStack {
@@ -248,7 +284,7 @@ struct BatchDetailView: View {
                         .accessibilityValue(comparing ? "Original" : "Corrected")
                 }
                 LookControls(look: Binding(get: { model.look(for: item) },
-                                           set: { model.setOverride($0, for: item.id) }), grid: grid)
+                                           set: { model.setOverride($0, for: item.id) }), grid: grid, padSide: padSide)
             }.padding(.horizontal).padding(.bottom, 8)
         }
     }

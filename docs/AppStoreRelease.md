@@ -1,8 +1,21 @@
 # App Store release checklist
 
-Last reviewed: 2026-12-08
+Last reviewed: 2026-12-09
 
-## Current release: iPhone 1.1.17 (build 23), 8 Dec 2026
+## Current release: iPhone 1.1.18 (build 24), 9 Dec 2026
+
+iPhone only. The Mac targets stay at 1.0.2 (3).
+
+- 1.1.18 (24) was uploaded to App Store Connect on 9 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
+- Not submitted for App Review here. Jake submits it.
+- Archive: `~/Library/Developer/Xcode/Archives/2026-12-09/UnderBlue 1.1.18 (24).xcarchive`. Checked: app and share extension are both 1.1.18 (24); dSYMs for both.
+- New since 1.1.17 (found in a flow check, 9 Dec 2026):
+  - Batch Save All no longer stops at the first iOS memory warning. A 20 MP ARW export raised 9 to 16 warnings on an iPhone 17 and still finished, so a run with an ARW saved 1 of 3. Jake then saved 3 of 3 on the iPhone 17 (Debug build).
+  - Batch in landscape: the controls sit beside the grid. Before, the LUT pad pushed Save All below the screen on an iPhone 17. The photo detail screen gets the same side panel.
+- Release note: `AppStoreMetadata.md`, "What's New (1.1.18)": performance and stability.
+- Tests (9 Dec 2026, iPhone 17 simulator): 347 iOS unit tests, 14 skipped, 0 failed. `PurchaseTests` not run (decision).
+
+## iPhone 1.1.17 (build 23), 8 Dec 2026 (history)
 
 Released together with Mac 1.0.2 (3) (see MacAppStoreRelease.md).
 

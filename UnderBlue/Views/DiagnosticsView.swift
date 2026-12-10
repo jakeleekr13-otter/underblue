@@ -163,15 +163,12 @@ struct DiagnosticsView: View {
     private static var guide: [LocalizedStringKey] {
         #if os(iOS)
         ["Choose a photo or video, or import from Files. You can also share to UnderBlue from the Photos app.",
-         "Pick a look: Natural Dive, Tropical or Deep Dive. Intensity sets how strong it is.",
-         "Custom starts from the Natural Dive result. Adjust it with five sliders.",
+         "Pick a look, then adjust it.",
          "Tap Compare to see the original. In the photo editor, pinch or double-tap to zoom.",
-         "For a video, 3s Preview plays three seconds from the current position, then returns.",
          "Tap Export, then Save to Photos."]
         #else
         ["Add photos, videos or whole folders: drag them into the window or press ⌘O. You can also use Share in Finder or Photos.",
-         "Pick a look: Natural Dive, Tropical or Deep Dive. Intensity sets how strong it is.",
-         "Custom starts from the Natural Dive result. Adjust it with five sliders.",
+         "Pick a look, then adjust it.",
          "Choose Original or Corrected above the preview to compare. ⌘\\ switches between them.",
          "Press Correct (⌘R). UnderBlue corrects every item in the list and saves each result. Stop (⌘.) keeps the finished ones.",
          "Choose where results go, a folder or the Photos library, in Settings (⌘,)."]

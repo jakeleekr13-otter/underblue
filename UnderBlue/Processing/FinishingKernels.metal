@@ -5,6 +5,68 @@
 #include <CoreImage/CoreImage.h>
 using namespace metal;
 
+// Release hardening (MacAppStoreRelease.md#hardening): default.metallib keeps function and argument
+// names. These defines swap them for meaningless ones. KernelName in MetalKernels.swift holds the same
+// function names. The source keeps the readable names.
+#define UnderBlueBlackOffset k02
+#define UnderBlueCalmKeep k03
+#define UnderBlueCalmPremultiply k04
+#define UnderBlueCalmShare k05
+#define UnderBlueCalmSpread k06
+#define UnderBlueCalmWeight k07
+#define UnderBlueDetail k10
+#define UnderBlueFinishColor k11
+#define UnderBlueGrain k12
+#define UnderBlueHighlightShoulder k13
+#define UnderBlueLightDetail k15
+#define UnderBlueLightEdge k16
+#define UnderBlueLumaTransfer k17
+#define UnderBlueSubjectLift k24
+#define UnderBlueVioletCalm k26
+#define UnderBlueWaterCalm k27
+#define UnderBlueWaterCore k28
+#define after zq01
+#define around zq02
+#define base zq03
+#define basis zq04
+#define before zq05
+#define blurred zq06
+#define c zq07
+#define calm zq08
+#define core zq09
+#define det zq10
+#define detail zq11
+#define edge zq12
+#define fine zq13
+#define flat zq14
+#define gains zq15
+#define grain zq16
+#define hi zq17
+#define mask zq18
+#define mean zq19
+#define neutral zq20
+#define pale zq21
+#define params zq22
+#define red zq23
+#define reference zq24
+#define referenceInput zq25
+#define shadow zq26
+#define shape zq27
+#define share zq28
+#define sharp zq29
+#define signal zq30
+#define source zq31
+#define spread zq32
+#define subjectTone zq33
+#define tier zq34
+#define tiers zq35
+#define tone zq36
+#define water zq37
+#define waterBlur zq38
+#define waterLit zq39
+#define weight zq40
+#define wide zq41
+
 [[stitchable]] float4 UnderBlueFinishColor(coreimage::sample_t source, coreimage::sample_t referenceInput, float4 gains, float4 water, float4 shape, float4 red, float4 tone, float4 neutral, float4 waterLit, float4 subjectTone, float4 reference) {
     const float3 input = max(source.rgb, float3(0.0f));
     float3 c = input * max(gains.rgb, float3(0.0f));

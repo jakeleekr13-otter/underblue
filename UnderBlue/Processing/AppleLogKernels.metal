@@ -6,6 +6,15 @@
 #include <CoreImage/CoreImage.h>
 using namespace metal;
 
+// Release hardening (MacAppStoreRelease.md#hardening): default.metallib keeps function and argument
+// names. These defines swap them for meaningless ones. KernelName in MetalKernels.swift holds the same
+// function names. The source keeps the readable names.
+#define UnderBlueAppleLogDecode k01
+#define row0 zq01
+#define row1 zq02
+#define row2 zq03
+#define s zq04
+
 static float appleLogLinear(float p) {
     const float r0 = -0.05641088f, rt = 0.01f, c = 47.28711236f;
     const float beta = 0.00964052f, gamma = 0.08550479f, delta = 0.69336945f;

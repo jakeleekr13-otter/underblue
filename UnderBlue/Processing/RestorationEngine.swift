@@ -24,15 +24,15 @@ final class RestorationEngine: Sendable {
     static let nearDepth: Float = 0.25
 
     init() {
-        kernel = MetalKernels.color("UnderBlueRestoration")
-        detailKernel = MetalKernels.color("UnderBlueRestoredDetail")
-        depthBlendKernel = MetalKernels.color("UnderBlueDepthBlend")
-        subjectWeightKernel = MetalKernels.color("UnderBlueSubjectWeight")
-        subjectFreeLightKernel = MetalKernels.color("UnderBlueSubjectFreeLight")
-        liftKernel = MetalKernels.color("UnderBlueLiftToWide")
-        signalKernel = MetalKernels.color("UnderBlueContrastTransmission")
-        objectColourKernel = MetalKernels.color("UnderBlueObjectColour")
-        objectColourVideoKernel = MetalKernels.color("UnderBlueObjectColourVideo")
+        kernel = MetalKernels.color(KernelName.restoration)
+        detailKernel = MetalKernels.color(KernelName.restoredDetail)
+        depthBlendKernel = MetalKernels.color(KernelName.depthBlend)
+        subjectWeightKernel = MetalKernels.color(KernelName.subjectWeight)
+        subjectFreeLightKernel = MetalKernels.color(KernelName.subjectFreeLight)
+        liftKernel = MetalKernels.color(KernelName.liftToWide)
+        signalKernel = MetalKernels.color(KernelName.contrastTransmission)
+        objectColourKernel = MetalKernels.color(KernelName.objectColour)
+        objectColourVideoKernel = MetalKernels.color(KernelName.objectColourVideo)
     }
 
     /// The blur (share of the short side, at least 1.5 px) that splits the source into the part

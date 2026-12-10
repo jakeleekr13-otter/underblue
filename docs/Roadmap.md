@@ -19,11 +19,11 @@ Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026).
 
 ## 2. Mac app (released; open follow-ups)
 
-Mac 1.0 (1) passed App Review on 17 Nov 2026. The hardening was planned before the next Mac build. Mac 1.0.1 (2) and 1.0.2 (3) shipped without it.
+Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shipped without the hardening. It is built for the next Mac build (row 2.1).
 
 | # | Work | State | Source |
 |---|---|---|---|
-| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Open. Checked 10 Dec 2026: no `SWIFT_REFLECTION_METADATA_LEVEL` in the project, and the Metal kernels keep their names (`UnderBlueRestoration`, …). Jake (26 Oct, 3 Nov 2026): do it before the next Mac build, after the first review. The iPhone 1.1.7 archive is measured: the archive strips symbols; field names and Metal names stay. | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
+| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Built 10 Dec 2026 on `main`, for the next Mac build. The kernel renames apply to the iPhone build too; the reflection setting is Mac only. Mac archive: field names and metallib names 0 (`scripts/check_hardening.sh`). Class property names stay (Objective-C ivar list). | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
 | 2.2 | Mac archive with the work on `main` since 1.0 (1): the new free trial, the Mac flow fixes of 4 Nov 2026, and video preview zoom | Done. Mac 1.0.1 (2), 17 Nov 2026. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.4 | Metadata parts 2 and 3, IAP display name and description | Drafts not finished. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.5 | Japanese and Chinese text: ship as is, or get a native review | Jake decides. | [MacAppStoreRelease](MacAppStoreRelease.md) |
@@ -162,13 +162,15 @@ Each row names the fact it rests on. Jake decides.
 | # | Idea | Basis |
 |---|---|---|
 | 10.1 | Ask for a rating sooner | Done on `main`, not released: from the 3rd save (Jake, 10 Dec 2026). The Mac app has no rating prompt. Before, `ReviewPrompt` waited for 10 saves. A free user gets 3 photos, then 1 a day. Ratings: Korea 6, other stores checked 0. |
-| 10.2 | Photos editing extension: correct a photo from inside the Photos app | No `PHContentEditing` code in the app. The share sheet makes a copy; an editing extension keeps one photo with an undo. |
-| 10.3 | Shortcuts action (App Intents): "Correct with UnderBlue" for picked photos | No `AppIntent` code in the app. |
-| 10.4 | iPad app | iPhone only (`TARGETED_DEVICE_FAMILY = 1`). The Mac layout (queue, preview, inspector) already exists. |
-| 10.5 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
-| 10.6 | Guides that are not indexed | 10 of 12 new guides read "Discovered - currently not indexed" (5 Dec 2026). The 9 Dec hub pages are waiting for a re-check ([AppStoreRelease](AppStoreRelease.md)). |
+| 10.2 | Photos editing extension: correct a photo from inside the Photos app | No `PHContentEditing` code in the app. The share sheet makes a copy; an editing extension keeps one photo with an undo. Not now (Jake, 10 Dec 2026). |
+| 10.3 | Shortcuts action (App Intents): "Correct with UnderBlue" for picked photos | No `AppIntent` code in the app. Not now (Jake, 10 Dec 2026). |
+| 10.4 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
+| 10.5 | Guides that are not indexed | 10 of 12 new guides read "Discovered - currently not indexed" (5 Dec 2026). The 9 Dec hub pages are waiting for a re-check ([AppStoreRelease](AppStoreRelease.md)). |
+| 10.6 | TipKit tips, shown once (Jake, 10 Dec 2026) | No tips and no first-run screen in the app. Basic tips (for example Compare, the LUT pad) go to new users only. A new-feature tip goes to every user who has not used that feature. Existing user: `AppTransaction.originalPurchaseDate` before the tips version, or `reviewPrompt.saves` > 0, or a Keychain trial record. Decide once and save it. If the check fails (offline, error), treat the user as existing. UI tests must hide tips (`Tips.hideAllTipsForTesting()`). The sandbox and TestFlight values of `AppTransaction` are not checked. |
+
+Not a candidate: an iPad app. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
 
 
-1. Row 2.1: the Mac hardening, before the next Mac build.
+1. Next Mac build: it carries the hardening (row 2.1). Run `scripts/check_hardening.sh` on the archive before upload.
 2. Section 3: 3.2 waits for real Log clips.
 3. Sections 4 and 5 only when a real photo or a user asks for it.

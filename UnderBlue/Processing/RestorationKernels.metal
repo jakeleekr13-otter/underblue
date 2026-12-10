@@ -2,6 +2,51 @@
 #include <CoreImage/CoreImage.h>
 using namespace metal;
 
+// Release hardening (MacAppStoreRelease.md#hardening): default.metallib keeps function and argument
+// names. These defines swap them for meaningless ones. KernelName in MetalKernels.swift holds the same
+// function names. The source keeps the readable names.
+#define UnderBlueContrastTransmission k08
+#define UnderBlueDepthBlend k09
+#define UnderBlueLiftToWide k14
+#define UnderBlueObjectColour k18
+#define UnderBlueObjectColourVideo k19
+#define UnderBlueRestoration k21
+#define UnderBlueRestoredDetail k22
+#define UnderBlueSubjectFreeLight k23
+#define UnderBlueSubjectWeight k25
+#define backscatterInfinity zq01
+#define betaBackscatter zq02
+#define betaDirect zq03
+#define broad zq04
+#define broadSample zq05
+#define current zq06
+#define depthAware zq07
+#define depthSample zq08
+#define extra zq09
+#define fade zq10
+#define fromSRGB0 zq11
+#define fromSRGB1 zq12
+#define fromSRGB2 zq13
+#define gains zq14
+#define limits zq15
+#define low zq16
+#define mask zq17
+#define maximumGain zq18
+#define mode zq19
+#define near zq20
+#define recoverability zq21
+#define restoredLow zq22
+#define source zq23
+#define toSRGB0 zq24
+#define toSRGB1 zq25
+#define toSRGB2 zq26
+#define veil zq27
+#define water zq28
+#define weight zq29
+#define weighted zq30
+#define weights zq31
+#define wide zq32
+
 [[stitchable]] float4 UnderBlueRestoration(coreimage::sample_t source,
                                             coreimage::sample_t depthSample,
                                             coreimage::sample_t broadSample,

@@ -182,10 +182,37 @@ Jake (26 Oct 2026): do this before the next Mac build. Mac App Store binaries ha
 Steps:
 
 1. Build a real archive (Mac). Measure `strings`, `nm` and the metallib.
-2. Set Release `SWIFT_REFLECTION_METADATA_LEVEL = none`. Test SwiftUI, `@Observable` and Codable after the change.
+2. Set Release `SWIFT_REFLECTION_METADATA_LEVEL`. Test SwiftUI, `@Observable` and Codable after the change.
 3. Rename the stitchable kernels and their arguments to meaningless names. The math stays in the IR (AIR). Only the meaning is hidden.
 
-Measured on the iPhone 1.1.7 (13) archive (27 Oct 2026). The Mac archive is not measured yet.
+Done on 10 Dec 2026 (branch `mac-hardening`), for the next Mac build:
+
+- Step 2: Mac Release uses `without-names`, not `none`. It removes the field names and keeps the type metadata that SwiftUI and generics read. The iPhone target is unchanged.
+- Step 3: each `.metal` file keeps its readable names and adds `#define` lines that swap the kernel and argument names for `k01`…`k28` and `zq01`…. Swift loads kernels through `KernelName` in `MetalKernels.swift`. `KernelNameTests` (iOS and Mac) checks that all 28 load, because a wrong name only makes the owner fall back.
+- Check: `scripts/check_hardening.sh <archive>` exits 0 only when none of the names in the table below is left.
+
+Mac archives of 10 Dec 2026 (`main` at 1.0.2 (3), before and after):
+
+| Check | Before | After |
+|---|---|---|
+| `__swift5_reflstr` | 11,080 bytes | 280 bytes (associated type names such as `RawValue`, `ID`, `AllCases`) |
+| Swift field names (`waterRedness`, `redCeiling`, `violetGuard`, `physicalWeight`, `lightGradient`) | 1 each | 0 |
+| `UnderBlue…` names in `default.metallib` | 54 | 0 |
+| Argument names (`betaDirect`, `recoverability`, …) in `default.metallib` | present | 0; now `zq01`… |
+
+Tests (10 Dec 2026):
+
+- Mac tests, Release configuration (`without-names` on, `ENABLE_TESTABILITY=YES`): 32 run, 2 skipped, 0 failed.
+- Mac tests, Debug: 32 run, 2 skipped, 0 failed. iOS unit tests (iPhone 17 simulator): 350 run, 14 skipped, 0 failed. `KernelNameTests` pass on both.
+- The archived Release app opened on this Mac. The window, the LUT pad and the saved choices (pad position, HEIC) showed. A photo export in the archived app was not tried.
+- iOS UI tests: the two batch save tests failed ("No save summary"). On unchanged `main` both failed too, at earlier steps (picker contents, welcome photos). They depend on the simulator's Photos library and trial state. The 3 localized screenshot tests need `SCREENSHOT_LANGUAGE`.
+
+Still readable after the change:
+
+- Stored property names of Swift classes, for example `shoulderKernel`, `waterEstimator`, `restorationEngine`. Every Swift class on Apple platforms carries an Objective-C ivar list with these names (`__objc_methname`). No build setting removes them. The values and formulas are in structs and kernels, which are hidden.
+- `LC_ENCRYPTION_INFO_64` was not re-checked.
+
+Measured on the iPhone 1.1.7 (13) archive (27 Oct 2026):
 
 | Check | Result |
 |---|---|

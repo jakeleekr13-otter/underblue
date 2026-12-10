@@ -6,7 +6,7 @@ extension FilterEngine {
     /// The per-pixel water share, before the calm chain spreads it. Tier two of the lift reads its
     /// complement: a reef or a wreck is not open water, and Vision rarely returns one.
     func waterShare(_ basis: CIImage, correction v: ColorCorrection) -> CIImage? {
-        guard let shareKernel = calmKernels["UnderBlueCalmShare"] else { return nil }
+        guard let shareKernel = calmKernels[KernelName.calmShare] else { return nil }
         let short = Float(min(basis.extent.width, basis.extent.height))
         let blur = CIFilter.gaussianBlur()
         blur.inputImage = basis.clampedToExtent()
@@ -21,8 +21,8 @@ extension FilterEngine {
     /// The water calm weight (r) and water share (g) of `basis`, read with its values `v`. Nil when a
     /// kernel failed to load; the finishing then runs without the calm. See FinishingMath.calmShare.
     func waterCalmWeight(_ basis: CIImage, correction v: ColorCorrection) -> CIImage? {
-        guard v != .identity, let shareKernel = calmKernels["UnderBlueCalmShare"],
-              let spreadKernel = calmKernels["UnderBlueCalmSpread"], let weightKernel = calmKernels["UnderBlueCalmWeight"] else { return nil }
+        guard v != .identity, let shareKernel = calmKernels[KernelName.calmShare],
+              let spreadKernel = calmKernels[KernelName.calmSpread], let weightKernel = calmKernels[KernelName.calmWeight] else { return nil }
         let extent = basis.extent
         let side = Float(min(extent.width, extent.height))
         let short = side.isFinite && side > 0 ? side : 480
@@ -44,7 +44,7 @@ extension FilterEngine {
     }
     /// Open water moves toward a blur of water pixels only, before the colour stage. See waterCalmWeight.
     func waterCalm(_ image: CIImage, weight: CIImage?, short: Float) -> CIImage {
-        guard let weight, let premultiply = calmKernels["UnderBlueCalmPremultiply"], let calm = calmKernels["UnderBlueWaterCalm"],
+        guard let weight, let premultiply = calmKernels[KernelName.calmPremultiply], let calm = calmKernels[KernelName.waterCalm],
               let water = premultiply.apply(extent: image.extent, arguments: [image, weight]) else { return image }
         let blur = CIFilter.gaussianBlur()
         blur.inputImage = water.clampedToExtent()
@@ -56,7 +56,7 @@ extension FilterEngine {
     /// restored path amplified it into blotches (p3 1.69x, p2 2.16x). A wider calm blur fixed p3 but blurred away a faint
     /// distant hammerhead, so only the weak band goes. The weight's share (g) says where the water is.
     func waterCore(_ image: CIImage, weight: CIImage?, short: Float) -> CIImage {
-        guard let weight, let kernel = calmKernels["UnderBlueWaterCore"] else { return image }
+        guard let weight, let kernel = calmKernels[KernelName.waterCore] else { return image }
         func blurred(_ input: CIImage, _ radius: Float) -> CIImage {
             let blur = CIFilter.gaussianBlur()
             blur.inputImage = input.clampedToExtent()
@@ -77,7 +77,7 @@ extension FilterEngine {
     /// It only lowers chroma at the same lightness, so no channel crosses white.
     /// `calmWeight` (waterCalmWeight of the source) tells water from subjects; nil treats all as subject.
     func violetCalm(_ image: CIImage, source: CIImage, calmWeight: CIImage?) -> CIImage {
-        guard let kernel = calmKernels["UnderBlueVioletCalm"] else { return image }
+        guard let kernel = calmKernels[KernelName.violetCalm] else { return image }
         let water = calmWeight ?? CIImage(color: .black).cropped(to: image.extent)
         return (kernel.apply(extent: image.extent, arguments: [image, source, water,
             CIVector(x: CGFloat(FinishingMath.violetCalmAmount), y: CGFloat(FinishingMath.violetWaterHue), z: 0, w: 0)]) ?? image).cropped(to: image.extent)

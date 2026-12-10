@@ -62,6 +62,14 @@ So the look function and the auto position rule are our own. The research only s
 - No import of `.cube` files.
 - The controls must be easy to use.
 
+### Changes (Jake, 10 Dec 2026)
+
+- The app remembers the pad position of the last LUT export. The next time the user picks LUT, the dot starts there. This replaces "Nothing is saved" above.
+- Reset and the ring still go to the auto position (Natural 80 until L5). They do not go to the saved position.
+- One saved position only. No list of recent positions, because decision 2 says "No list of looks".
+- The saved value is an offset from the auto position. Until L5 the auto position is zero, so the offset equals the position.
+- Pad zero is the Natural result at the fixed strength 0.8 (`LookTable.swift`, `FilterSettings.customStrength`). Natural is computed per photo, so the same offset gives each photo its own result.
+
 ### UX (proposed, 7 Dec 2026)
 
 The LUT panel takes the place of the Intensity slider, as the Custom sliders do.
@@ -122,6 +130,7 @@ Each stage ends with one artefact that can fail.
 | L6 | HDR video path. | An HDR clip export. Highlight check against the same clip without the look. iPhone time and memory |
 | L7 | App: the preset tile and the pad on iPhone and Mac, for RAW, JPEG, video and batch. New UI strings in every app language. | Screenshots. Tests: the same scene gives the same auto position on both platforms. 8 Dec 2026: pad in the iPhone editor, iPhone batch and Mac inspector. Auto position is still the centre (L5). No screenshots yet. |
 | L8 | Later: two LUTs mixed by the transmission matte (`RestorationExperiments.md`, Stage B). One pad axis moves the water LUT, the other the subject LUT. Video has no optical matte, so check the photo and video looks against each other. | Halo check on the B test frames. Decision line |
+| L9 | Remember the last LUT export (Changes, 10 Dec 2026). Save the position when a LUT export succeeds: iPhone editor, iPhone batch, Mac queue. Load it when the user picks LUT. `CustomAdjustmentsStore` is the existing pattern for a saved setting. | Tests: export at a position, pick another preset, pick LUT again: the dot is at the saved position. Reset goes to the auto position. Not started. |
 
 ## Open items
 

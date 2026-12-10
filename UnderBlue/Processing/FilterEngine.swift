@@ -47,18 +47,18 @@ final class FilterEngine: Sendable {
         if let memoryLimitMB { options[.memoryTarget] = memoryLimitMB }
         if let device = MTLCreateSystemDefaultDevice() { context = CIContext(mtlDevice: device, options: options) }
         else { context = CIContext(options: options) }
-        colorKernel = MetalKernels.color("UnderBlueFinishColor")
-        shoulderKernel = MetalKernels.color("UnderBlueHighlightShoulder")
-        detailKernel = MetalKernels.color("UnderBlueDetail")
-        lumaKernel = MetalKernels.color("UnderBlueLumaTransfer")
-        offsetKernel = MetalKernels.color("UnderBlueBlackOffset")
-        lightDetailKernel = MetalKernels.color("UnderBlueLightDetail")
-        lightEdgeKernel = MetalKernels.color("UnderBlueLightEdge")
-        grainKernel = MetalKernels.color("UnderBlueGrain")
-        subjectLiftKernel = MetalKernels.color("UnderBlueSubjectLift")
+        colorKernel = MetalKernels.color(KernelName.finishColor)
+        shoulderKernel = MetalKernels.color(KernelName.highlightShoulder)
+        detailKernel = MetalKernels.color(KernelName.detail)
+        lumaKernel = MetalKernels.color(KernelName.lumaTransfer)
+        offsetKernel = MetalKernels.color(KernelName.blackOffset)
+        lightDetailKernel = MetalKernels.color(KernelName.lightDetail)
+        lightEdgeKernel = MetalKernels.color(KernelName.lightEdge)
+        grainKernel = MetalKernels.color(KernelName.grain)
+        subjectLiftKernel = MetalKernels.color(KernelName.subjectLift)
         var calm: [String: CIColorKernel] = [:]
-        for name in ["UnderBlueCalmShare", "UnderBlueCalmSpread", "UnderBlueCalmWeight", "UnderBlueCalmPremultiply",
-                     "UnderBlueWaterCalm", "UnderBlueCalmKeep", "UnderBlueVioletCalm", "UnderBlueWaterCore"] { calm[name] = MetalKernels.color(name) }
+        for name in [KernelName.calmShare, KernelName.calmSpread, KernelName.calmWeight, KernelName.calmPremultiply,
+                     KernelName.waterCalm, KernelName.calmKeep, KernelName.violetCalm, KernelName.waterCore] { calm[name] = MetalKernels.color(name) }
         calmKernels = calm
     }
 
@@ -144,7 +144,7 @@ final class FilterEngine: Sendable {
         // surface water is greener than that colour, so the hue gate took it for a subject and turned
         // it grey above a blue layer (instagram-media 2, 22 Oct 2026). A subject is not flat water, so
         // its weight is 0 and it keeps the rebuild. Photos and the CPU mirror are unchanged.
-        if openWaterRed, v.redRebuild > 0, let calm, let keep = calmKernels["UnderBlueCalmKeep"] {
+        if openWaterRed, v.redRebuild > 0, let calm, let keep = calmKernels[KernelName.calmKeep] {
             var unrebuilt = v
             unrebuilt.redRebuild = 0
             // The weight is blurred wide. Raw, it drops to 0 right next to a small subject, and only that ring
@@ -285,7 +285,7 @@ final class FilterEngine: Sendable {
         // subject is broad and soft; with it gone from the open water only, its last few pixels became a
         // sharp dark line along the subject (IMG_7261 wrasse, 8 Oct 2026). Water noise is the same either
         // way, because the water is already calm before the colour stage.
-        if let calm, let keep = calmKernels["UnderBlueCalmKeep"] {
+        if let calm, let keep = calmKernels[KernelName.calmKeep] {
             corrected = keep.apply(extent: image.extent, arguments: [sharpened, corrected, calm]) ?? corrected
         }
 

@@ -10,6 +10,7 @@ Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026).
 
 - iPhone 1.1.18 (24) is on the App Store, released 9 Dec 2026 at 17:20 UTC. New: batch Save All goes on after memory warnings; landscape side panel in batch.
 - Mac 1.0.2 (3) is on the App Store, released 8 Dec 2026 at 18:26 UTC.
+- 10 Dec 2026: Mac 1.0.3 (4) submitted (hardening, store text in six languages). iPhone 1.1.19 (25) uploaded (rating prompt from the 3rd save, kernel renames, shorter Help guide).
 - 1.1.17 (23) and Mac 1.0.2 (3) added the LUT preset (row 5.1) and Rotate for photos (row 9.4).
 - Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) brought the `main` work since 1.0: the new free trial, video preview zoom, the video orientation fix and Rotate.
 - 1.1.13 (19) added Quick, quality levels and the estimate without a probe (section 7). 1.1.10 (16) added the free trial with a watermark.
@@ -23,7 +24,7 @@ Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shippe
 
 | # | Work | State | Source |
 |---|---|---|---|
-| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Built 10 Dec 2026 on `main`, for the next Mac build. The kernel renames apply to the iPhone build too; the reflection setting is Mac only. Mac archive: field names and metallib names 0 (`scripts/check_hardening.sh`). Class property names stay (Objective-C ivar list). | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
+| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | In Mac 1.0.3 (4), submitted 10 Dec 2026. The kernel renames apply to the iPhone build too; the reflection setting is Mac only. Mac archive: field names and metallib names 0 (`scripts/check_hardening.sh`). Class property names stay (Objective-C ivar list). | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
 | 2.2 | Mac archive with the work on `main` since 1.0 (1): the new free trial, the Mac flow fixes of 4 Nov 2026, and video preview zoom | Done. Mac 1.0.1 (2), 17 Nov 2026. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.4 | Metadata parts 2 and 3, IAP display name and description | Drafts not finished. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.5 | Japanese and Chinese text: ship as is, or get a native review | Jake decides. | [MacAppStoreRelease](MacAppStoreRelease.md) |
@@ -161,7 +162,7 @@ Each row names the fact it rests on. Jake decides.
 
 | # | Idea | Basis |
 |---|---|---|
-| 10.1 | Ask for a rating sooner | Done on `main`, not released: from the 3rd save (Jake, 10 Dec 2026). The Mac app has no rating prompt. Before, `ReviewPrompt` waited for 10 saves. A free user gets 3 photos, then 1 a day. Ratings: Korea 6, other stores checked 0. |
+| 10.1 | Ask for a rating sooner | In iPhone 1.1.19 (25), uploaded 10 Dec 2026: from the 3rd save (Jake, 10 Dec 2026). The Mac app has no rating prompt. Before, `ReviewPrompt` waited for 10 saves. A free user gets 3 photos, then 1 a day. Ratings: Korea 6, other stores checked 0. |
 | 10.2 | Photos editing extension: correct a photo from inside the Photos app | No `PHContentEditing` code in the app. The share sheet makes a copy; an editing extension keeps one photo with an undo. Not now (Jake, 10 Dec 2026). |
 | 10.3 | Shortcuts action (App Intents): "Correct with UnderBlue" for picked photos | No `AppIntent` code in the app. Not now (Jake, 10 Dec 2026). |
 | 10.4 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |

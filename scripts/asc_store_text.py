@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Puts the Mac store text from docs/MacAppStoreRelease.md into App Store Connect.
+"""Puts store text into App Store Connect.
+
+Mac (default): the full store text from docs/MacAppStoreRelease.md (see below).
+iPhone (--platform ios): only What's New, from "## What's New (<version>)" in docs/AppStoreMetadata.md.
+A new version copies the other fields from the live one.
 
 Usage:
   scripts/asc_store_text.py --version 1.0.3            # dry run: shows what would change
@@ -18,7 +22,7 @@ sys.path.insert(0, os.path.expanduser("~/.config/appstoreconnect"))
 from asc import request  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUNDLE_ID = "com.underblue.mac"
+PLATFORMS = {"mac": ("com.underblue.mac", "MAC_OS"), "ios": ("com.underblue.app", "IOS")}
 LANGS = {  # heading in the docs -> App Store Connect locale
     "English (U.S.)": "en-US", "Korean": "ko", "Japanese": "ja",
     "Simplified Chinese": "zh-Hans", "Traditional Chinese": "zh-Hant", "Spanish (Spain)": "es-ES",
@@ -79,6 +83,17 @@ def load_text(version):
     return out, subtitles
 
 
+def load_ios_notes(version):
+    meta = read("docs/AppStoreMetadata.md")
+    out = {}
+    for line in section(meta, f"## What's New ({version})", 2).splitlines():
+        m = re.match(r"\*\*(.+?):\*\* (.+)$", line)
+        if m and m.group(1) in NOTE_NAMES:
+            out[NOTE_NAMES[m.group(1)]] = {"whatsNew": m.group(2).strip()}
+    assert set(out) == set(NOTE_NAMES.values()), f"What's New ({version}) lacks {set(NOTE_NAMES.values()) - set(out)}"
+    return out
+
+
 def ok(status, data, what):
     if not 200 <= status < 300:
         sys.exit(f"{what}: HTTP {status} {data}")
@@ -90,20 +105,25 @@ def main():
     ap.add_argument("--version", required=True)
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--build", help="build number to attach, for example 4")
+    ap.add_argument("--platform", choices=sorted(PLATFORMS), default="mac")
     args = ap.parse_args()
-    text, subtitles = load_text(args.version)
+    bundle_id, platform = PLATFORMS[args.platform]
+    if args.platform == "ios":
+        text, subtitles = load_ios_notes(args.version), {}
+    else:
+        text, subtitles = load_text(args.version)
 
-    app = ok(*request("GET", f"/v1/apps?filter[bundleId]={BUNDLE_ID}"), "app")["data"][0]
+    app = ok(*request("GET", f"/v1/apps?filter[bundleId]={bundle_id}"), "app")["data"][0]
     app_id, app_name = app["id"], app["attributes"]["name"]
     print("app", app_id, app_name)
 
-    versions = ok(*request("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]=MAC_OS"
+    versions = ok(*request("GET", f"/v1/apps/{app_id}/appStoreVersions?filter[platform]={platform}"
                                   f"&filter[versionString]={args.version}"), "versions")["data"]
     if versions:
         vid = versions[0]["id"]
         print("version", args.version, vid, versions[0]["attributes"].get("appStoreState"))
     elif args.apply:
-        body = {"data": {"type": "appStoreVersions", "attributes": {"platform": "MAC_OS", "versionString": args.version},
+        body = {"data": {"type": "appStoreVersions", "attributes": {"platform": platform, "versionString": args.version},
                          "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}}
         vid = ok(*request("POST", "/v1/appStoreVersions", body), "create version")["data"]["id"]
         print("version", args.version, vid, "created")
@@ -122,7 +142,7 @@ def main():
     info_locs = {l["attributes"]["locale"]: l for l in
                  ok(*request("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations"), "appInfo locs")["data"]}
     privacy = (info_locs.get("en-US") or {}).get("attributes", {}).get("privacyPolicyUrl")
-    for loc in text:
+    for loc in (text if args.platform == "mac" else []):
         want = {"privacyPolicyUrl": privacy} if privacy else {}
         if loc in subtitles:
             want["subtitle"] = subtitles[loc]
@@ -147,7 +167,7 @@ def main():
                        "version locs")["data"]}
     support = (existing.get("en-US") or {}).get("attributes", {}).get("supportUrl")
     for loc, fields in text.items():
-        if support:
+        if support and args.platform == "mac":
             fields["supportUrl"] = support
         cur = existing.get(loc)
         changes = {k: v for k, v in fields.items() if not cur or (cur["attributes"].get(k) or "") != v}
@@ -168,7 +188,7 @@ def main():
     if args.apply and args.build:
         builds = ok(*request("GET", f"/v1/builds?filter[app]={app_id}&filter[version]={args.build}"
                                     f"&filter[preReleaseVersion.version]={args.version}"
-                                    f"&filter[preReleaseVersion.platform]=MAC_OS"), "builds")["data"]
+                                    f"&filter[preReleaseVersion.platform]={platform}"), "builds")["data"]
         if not builds:
             sys.exit(f"build {args.build} not found (still processing?)")
         b = builds[0]

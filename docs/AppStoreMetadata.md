@@ -186,6 +186,22 @@ UnderBlue está pensada para los recuerdos del buceo recreativo. No es una herra
 
 **Spanish (Spain):** buceo,submarinismo,snorkel,fotosub,submarino,fotos,vídeo,arrecife,coral,corregir,filtro,restaurar (98 bytes)
 
+## What's New (1.1.19)
+
+The general note, as in 1.1.18. The changes are listed in `AppStoreRelease.md`. Entered with `scripts/asc_store_text.py --platform ios`.
+
+**English:** Improved performance and stability.
+
+**Korean:** 성능과 안정성을 높였습니다.
+
+**Japanese:** パフォーマンスと安定性を向上しました。
+
+**Simplified Chinese:** 提升了性能和稳定性。
+
+**Traditional Chinese:** 提升了效能與穩定性。
+
+**Spanish (Spain):** Mejoras de rendimiento y estabilidad.
+
 ## What's New (1.1.18)
 
 Jake, 9 Dec 2026: say only that performance and stability improved. The changes are listed in `AppStoreRelease.md`. Jake enters it in App Store Connect.

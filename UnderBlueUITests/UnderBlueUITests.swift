@@ -105,6 +105,13 @@ final class UnderBlueUITests: XCTestCase {
     func testFreeFirstInstallSavesThreePhotosInOneBatch() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-test-keychain=\(UUID().uuidString)", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        // BatchFlowTests resets Photos access when it ends. Then the first save asks for add access again.
+        // The prompt reports its Allow button twice, so tap the first match.
+        addUIInterruptionMonitor(withDescription: "Photos access") { alert in
+            let allow = alert.buttons["kTCCServicePhotosAdd-allow-button"].firstMatch
+            guard allow.exists else { return false }
+            allow.tap(); return true
+        }
         app.launch()
         let select = app.buttons["Select Photos"]
         XCTAssertTrue(select.waitForExistence(timeout: 10), "A first install should offer 3 photos")
@@ -118,6 +125,7 @@ final class UnderBlueUITests: XCTestCase {
         waitUntilEnabled(saveAll)
         XCTAssertTrue(app.staticTexts["Free export with an UnderBlue watermark."].exists)
         saveAll.tap()
+        app.tap() // lets the interruption monitor handle a Photos permission alert
         let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saved to Photos'")).firstMatch
         XCTAssertTrue(summary.waitForExistence(timeout: 120), "No save summary: \(app.debugDescription)")
         XCTAssertEqual(summary.label, "Saved to Photos: 3")

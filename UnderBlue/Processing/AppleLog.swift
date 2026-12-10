@@ -71,7 +71,7 @@ enum AppleLog: Sendable, Equatable {
         return primaries * simd_double3x3(diagonal: scale)
     }
 
-    private static let kernel = MetalKernels.color("UnderBlueAppleLogDecode")
+    private static let kernel = MetalKernels.color(KernelName.appleLogDecode)
     private static let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
     private static let linearRec2020 = CGColorSpace(name: CGColorSpace.extendedLinearITUR_2020)!
 

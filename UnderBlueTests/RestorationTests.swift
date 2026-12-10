@@ -1081,7 +1081,7 @@ final class RestorationTests: XCTestCase {
 
     func testObjectColourKernelMatchesCPUMirrorAndKeepsNeutralsNeutral() throws {
         let engine = FilterEngine()
-        let kernel = try XCTUnwrap(MetalKernels.color("UnderBlueObjectColour"))
+        let kernel = try XCTUnwrap(MetalKernels.color(KernelName.objectColour))
         let extent = CGRect(x: 0, y: 0, width: 4, height: 4)
         func solid(_ c: SIMD3<Float>) -> CIImage {
             CIImage(color: CIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), colorSpace: FilterEngine.workingSpace)!).cropped(to: extent)
@@ -1151,7 +1151,7 @@ final class RestorationTests: XCTestCase {
 
     func testVideoObjectColourKernelMatchesCPUMirrorAndLeavesTheWater() throws {
         let engine = FilterEngine()
-        let kernel = try XCTUnwrap(MetalKernels.color("UnderBlueObjectColourVideo"))
+        let kernel = try XCTUnwrap(MetalKernels.color(KernelName.objectColourVideo))
         let extent = CGRect(x: 0, y: 0, width: 4, height: 4)
         func solid(_ c: SIMD3<Float>) -> CIImage {
             CIImage(color: CIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), colorSpace: FilterEngine.workingSpace)!).cropped(to: extent)
@@ -1247,7 +1247,7 @@ final class RestorationTests: XCTestCase {
 
     func testLightDetailKernelMatchesCPUMirrorAndSparesDarkAreasAndEdges() throws {
         let engine = FilterEngine()
-        let kernel = try XCTUnwrap(MetalKernels.color("UnderBlueLightDetail"))
+        let kernel = try XCTUnwrap(MetalKernels.color(KernelName.lightDetail))
         func solid(_ c: SIMD3<Float>) -> CIImage {
             CIImage(color: CIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z),
                                    colorSpace: FilterEngine.workingSpace)!).cropped(to: CGRect(x: 0, y: 0, width: 4, height: 4))
@@ -1607,7 +1607,7 @@ final class RestorationTests: XCTestCase {
 
     func testVioletCalmKernelMatchesCPUMirror() throws {
         let engine = FilterEngine()
-        let kernel = try XCTUnwrap(engine.calmKernelForTesting("UnderBlueVioletCalm"))
+        let kernel = try XCTUnwrap(engine.calmKernelForTesting(KernelName.violetCalm))
         let extent = CGRect(x: 0, y: 0, width: 4, height: 4)
         func lch(_ l: Float, _ c: Float, _ h: Float) -> SIMD3<Float> {
             ColorCorrection.linear(fromOKLab: SIMD3(l, c * cos(h * .pi / 180), c * sin(h * .pi / 180)))
@@ -1663,7 +1663,7 @@ final class RestorationTests: XCTestCase {
         assertEqual(FinishingMath.waterCore(c, fine: weak, wide: wide, share: 1, around: 0.85), c, accuracy: 1e-6)
 
         let engine = FilterEngine()
-        let core = try XCTUnwrap(engine.calmKernelForTesting("UnderBlueWaterCore"))
+        let core = try XCTUnwrap(engine.calmKernelForTesting(KernelName.waterCore))
         let extent = CGRect(x: 0, y: 0, width: 4, height: 4)
         func solid(_ c: SIMD3<Float>) -> CIImage {
             CIImage(color: CIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), colorSpace: FilterEngine.workingSpace)!)
@@ -1690,9 +1690,9 @@ final class RestorationTests: XCTestCase {
 
     func testWaterCalmAndKeepKernelsMatchCPUMirror() throws {
         let engine = FilterEngine()
-        let calm = try XCTUnwrap(engine.calmKernelForTesting("UnderBlueWaterCalm"))
-        let premultiply = try XCTUnwrap(engine.calmKernelForTesting("UnderBlueCalmPremultiply"))
-        let keep = try XCTUnwrap(engine.calmKernelForTesting("UnderBlueCalmKeep"))
+        let calm = try XCTUnwrap(engine.calmKernelForTesting(KernelName.waterCalm))
+        let premultiply = try XCTUnwrap(engine.calmKernelForTesting(KernelName.calmPremultiply))
+        let keep = try XCTUnwrap(engine.calmKernelForTesting(KernelName.calmKeep))
         let extent = CGRect(x: 0, y: 0, width: 4, height: 4)
         func solid(_ c: SIMD3<Float>) -> CIImage {
             CIImage(color: CIColor(red: CGFloat(c.x), green: CGFloat(c.y), blue: CGFloat(c.z), colorSpace: FilterEngine.workingSpace)!)

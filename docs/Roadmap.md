@@ -19,11 +19,11 @@ Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026).
 
 ## 2. Mac app (released; open follow-ups)
 
-Mac 1.0 (1) passed App Review on 17 Nov 2026. The hardening was planned before the next Mac build. Mac 1.0.1 (2) and 1.0.2 (3) shipped without it.
+Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shipped without the hardening. It is built for the next Mac build (row 2.1).
 
 | # | Work | State | Source |
 |---|---|---|---|
-| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Open. Checked 10 Dec 2026: no `SWIFT_REFLECTION_METADATA_LEVEL` in the project, and the Metal kernels keep their names (`UnderBlueRestoration`, …). Jake (26 Oct, 3 Nov 2026): do it before the next Mac build, after the first review. The iPhone 1.1.7 archive is measured: the archive strips symbols; field names and Metal names stay. | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
+| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Built 10 Dec 2026 on `main`, for the next Mac build. The kernel renames apply to the iPhone build too; the reflection setting is Mac only. Mac archive: field names and metallib names 0 (`scripts/check_hardening.sh`). Class property names stay (Objective-C ivar list). | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
 | 2.2 | Mac archive with the work on `main` since 1.0 (1): the new free trial, the Mac flow fixes of 4 Nov 2026, and video preview zoom | Done. Mac 1.0.1 (2), 17 Nov 2026. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.4 | Metadata parts 2 and 3, IAP display name and description | Drafts not finished. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.5 | Japanese and Chinese text: ship as is, or get a native review | Jake decides. | [MacAppStoreRelease](MacAppStoreRelease.md) |
@@ -171,6 +171,6 @@ Each row names the fact it rests on. Jake decides.
 Not a candidate: an iPad app. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
 
 
-1. Row 2.1: the Mac hardening, before the next Mac build.
+1. Next Mac build: it carries the hardening (row 2.1). Run `scripts/check_hardening.sh` on the archive before upload.
 2. Section 3: 3.2 waits for real Log clips.
 3. Sections 4 and 5 only when a real photo or a user asks for it.

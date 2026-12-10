@@ -10,7 +10,7 @@ final class PhotoHDR: Sendable {
     private let kernel: CIColorKernel?
 
     init() {
-        kernel = MetalKernels.color("UnderBlueReexpand")
+        kernel = MetalKernels.color(KernelName.reexpand)
     }
 
     /// Nil when the source has no headroom above SDR white, or the kernel is missing.

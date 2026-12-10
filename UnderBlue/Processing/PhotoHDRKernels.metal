@@ -4,6 +4,15 @@
 #include <CoreImage/CoreImage.h>
 using namespace metal;
 
+// Release hardening (MacAppStoreRelease.md#hardening): default.metallib keeps function and argument
+// names. These defines swap them for meaningless ones. KernelName in MetalKernels.swift holds the same
+// function names. The source keeps the readable names.
+#define UnderBlueReexpand k20
+#define corrected zq01
+#define headroom zq02
+#define original zq03
+#define toneMapped zq04
+
 [[stitchable]] float4 UnderBlueReexpand(coreimage::sample_t corrected,
                                         coreimage::sample_t original,
                                         coreimage::sample_t toneMapped,

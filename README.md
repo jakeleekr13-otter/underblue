@@ -39,7 +39,7 @@ Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simu
 - Free trial: **3 photo exports, then 1 photo every 24 hours, and 1 video export (first 10 seconds) every 24 hours**, up to 1080p SDR for video. Every free export carries a small UnderBlue watermark in the bottom-right corner; Pro exports have none. The preview never shows the watermark. No limit on importing or previewing. Failed/cancelled exports do not consume the trial. A validated, completed export consumes it; saving can be retried if Photos permission is denied.
 - Pro: verified non-consumable **com.underblue.pro**, unlimited photos, full video length, source-resolution/4K and HDR where supported.
 - English is the source and fallback language. The included String Catalog follows the iPhone language order and contains Korean, Japanese, Spanish, Simplified Chinese and Traditional Chinese translations. The Translation framework is intentionally not used because UnderBlue has fixed interface copy rather than user-generated text.
-- After 10 saves to Photos, the app asks once per version for an App Store rating. Only when online; StoreKit decides whether the sheet shows (`ReviewPrompt`).
+- After 3 saves to Photos, the app asks once per version for an App Store rating. Only when online; StoreKit decides whether the sheet shows (`ReviewPrompt`).
 - Errors use privacy-safe Unified Logging and local MetricKit reports. Repeated events are aggregated and retained for seven days; nothing is uploaded automatically. The user can prepare, share or delete the report from Diagnostics.
 
 ## Purchases

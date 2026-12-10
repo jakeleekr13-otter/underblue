@@ -4,13 +4,14 @@ import StoreKit
 import SwiftUI
 import os
 
-/// Asks for an App Store rating once the user has saved 10 exports to Photos (Jake, 31 Oct 2026).
+/// Asks for an App Store rating once the user has saved 3 exports to Photos (Jake, 10 Dec 2026; was 10 since 31 Oct 2026).
+/// 3 matches the free welcome photos, so a free user can reach it on the first day.
 /// Only online: the app works offline, and a rating sheet with no network would look broken.
 /// At most once per app version. StoreKit still decides whether the sheet appears (at most 3 times in 365 days).
 struct ReviewPrompt {
     static let savesKey = "reviewPrompt.saves"
     static let askedVersionKey = "reviewPrompt.askedVersion"
-    static let savesBeforeAsking = 10
+    static let savesBeforeAsking = 3
     private let defaults: UserDefaults
     private let version: String
 

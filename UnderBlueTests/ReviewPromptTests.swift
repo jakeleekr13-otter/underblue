@@ -9,10 +9,10 @@ final class ReviewPromptTests: XCTestCase {
         return defaults
     }
 
-    func testAsksOnlyOnlineFromTheTenthSaveOncePerVersion() throws {
+    func testAsksOnlyOnlineFromTheThirdSaveOncePerVersion() throws {
         let defaults = try emptyDefaults()
         let prompt = ReviewPrompt(defaults: defaults, version: "1.2")
-        prompt.recordSaves(9)
+        prompt.recordSaves(2)
         XCTAssertFalse(prompt.shouldAsk(online: true))
         prompt.recordSaves(1)
         XCTAssertFalse(prompt.shouldAsk(online: false))

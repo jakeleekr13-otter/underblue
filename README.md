@@ -1,8 +1,14 @@
 # UnderBlue
 
-Native iPhone underwater photo/video filters, targeting **iOS 26+**. SwiftUI, Core Image, AVFoundation, PhotosUI, StoreKit 2 and Keychain. No third-party runtime dependencies, accounts, uploads or analytics.
+Native iPhone and Mac underwater photo/video filters, targeting **iOS 26+** and **macOS 26+**. SwiftUI, Core Image, AVFoundation, PhotosUI, StoreKit 2 and Keychain. No third-party runtime dependencies, accounts, uploads or analytics.
 
 Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simulator, then Run. For a physical iPhone, select your development team under Signing & Capabilities.
+
+## Release state (App Store lookup, 10 Dec 2026)
+
+- iPhone 1.1.18 (24), released 9 Dec 2026.
+- Mac 1.0.2 (3), released 8 Dec 2026. The Mac app is a separate purchase (`docs/MacApp.md`).
+- Release records: [AppStoreRelease](docs/AppStoreRelease.md), [MacAppStoreRelease](docs/MacAppStoreRelease.md). Open work: [Roadmap](docs/Roadmap.md).
 
 ## Current behavior
 
@@ -12,7 +18,9 @@ Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simu
 - UnderBlue opens the newest share on its home screen. A newer share replaces an unopened one. A share never replaces an open editor.
 - Live Photos import and export as their still photo. The motion is not kept (a product decision; underwater Live Photos are rare).
 - Several items at once: photos open the batch screen (Pro, up to 10). Without Pro, only the first photo opens. Videos open one at a time, so the other videos are skipped with a notice.
-- Original, Natural Dive, Tropical, Deep Dive, LUT and Custom presets. LUT adds a look on top of Natural Dive, set with a 2D pad; 0–100% intensity and an explicit Compare control.
+- Original, Natural Dive, Tropical, Deep Dive, LUT and Custom presets. LUT adds a look on top of Natural Dive, set with a 2D pad; the dot starts at the centre (no auto position yet). 0–100% intensity and an explicit Compare control.
+- **Rotate:** 90° clockwise per press, in the photo and video editors. Preview, Compare and export use the same turn. The file's own orientation tag is the start. The Mac queue turns each file on its own. The iPhone batch screen has no Rotate.
+- **Labs** (Settings, off by default): "Pick subjects manually" for a single photo (iOS 27 / macOS 27 only; downloads a model), and "Remove backscatter spots" for photos.
 - The photo preview zooms with a pinch (up to 4x) or a double tap, and pans while zoomed. Compare keeps the zoom. Once zoomed, the preview re-renders at 3200 px so detail stays sharp. The video preview zooms the same way, also while it plays. It does not zoom or play while the scene is analysed.
 - Photo preview and export share the same engine. JPEG/HEIC/camera RAW input (RAW is decoded by `CIRAWFilter` at Apple's standard SDR rendering); full-resolution, orientation-normalized Display P3 SDR output. Capture dates are retained; stale thumbnails, source gain maps and location metadata are not copied.
 - **Photo format:** JPEG or 10-bit HEIC, both at quality 1. The export sheet and the batch screen share one saved choice (JPEG by default). HEIC appears only where the device can write it.
@@ -20,6 +28,8 @@ Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simu
 - HDR photo export is Pro only. It is the default for HDR photos, and Export can switch to SDR. The batch screen keeps HDR photos HDR. The simulator reads gain-map photos as SDR, so it never offers HDR.
 - Saved file names (the name Photos keeps): `<source name>_UnderBlue_<look>.<ext>`, for example `IMG_1234_UnderBlue_NaturalDive.jpg`. Without a usable source name: `UnderBlue_<yyyyMMdd_HHmmss>_<look>.<ext>`. Re-editing a saved result replaces the look. It does not add a second suffix (`ExportNaming`).
 - Video V2 analyses 10 evenly spaced frames between 10% and 90% of the clip. It drops outlier samples, averages the rest into one filter, and applies that same filter to every frame. If no usable restoration plan remains, the clip falls back to the original UnderBlue correction.
+- **Video export sheet:** Original / 1080p / Quick (at most 720p, 30 fps; Pro), each with a High / Standard / Small quality level. The bitrate never goes above the source's average bitrate times the level. The time estimate uses this device's saved time per frame.
+- Apple Log and Apple Log 2 clips are decoded with Apple's published curve (`AppleLog`). Only generated clips were tested; real Log footage is still open.
 - Sequential GPU-assisted export preserves presentation timestamps and every supported audio track, supports source resolution/4K and optional 1080p without upscaling, and validates the output before offering Save to Photos.
 - Export runs no depth inference. A cached device/source policy selects the analysis depth-map size. It does not change the requested resolution, frame rate or dynamic range. Optical flow is not enabled.
 - SDR is the default. HDR sources are tone mapped by Apple's compositor for SDR output. HDR export preserves HLG or PQ in HEVC Main10 with Rec.2020 signaling. No Dolby Vision output claims are made.
@@ -28,7 +38,8 @@ Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simu
 - Progress follows processed presentation time. Cancellation removes partial output. Backgrounding cancels the export, with a short background task reserved for cleanup.
 - Free trial: **3 photo exports, then 1 photo every 24 hours, and 1 video export (first 10 seconds) every 24 hours**, up to 1080p SDR for video. Every free export carries a small UnderBlue watermark in the bottom-right corner; Pro exports have none. The preview never shows the watermark. No limit on importing or previewing. Failed/cancelled exports do not consume the trial. A validated, completed export consumes it; saving can be retried if Photos permission is denied.
 - Pro: verified non-consumable **com.underblue.pro**, unlimited photos, full video length, source-resolution/4K and HDR where supported.
-- English is the source and fallback language. The included String Catalog follows the iPhone language order and contains Korean, Japanese, Simplified Chinese and Traditional Chinese translations. The Translation framework is intentionally not used because UnderBlue has fixed interface copy rather than user-generated text.
+- English is the source and fallback language. The included String Catalog follows the iPhone language order and contains Korean, Japanese, Spanish, Simplified Chinese and Traditional Chinese translations. The Translation framework is intentionally not used because UnderBlue has fixed interface copy rather than user-generated text.
+- After 10 saves to Photos, the app asks once per version for an App Store rating. Only when online; StoreKit decides whether the sheet shows (`ReviewPrompt`).
 - Errors use privacy-safe Unified Logging and local MetricKit reports. Repeated events are aggregated and retained for seven days; nothing is uploaded automatically. The user can prepare, share or delete the report from Diagnostics.
 
 ## Purchases

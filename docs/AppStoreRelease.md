@@ -1,13 +1,13 @@
 # App Store release checklist
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-10
 
 ## Current release: iPhone 1.1.18 (build 24), 9 Dec 2026
 
 iPhone only. The Mac targets stay at 1.0.2 (3).
 
 - 1.1.18 (24) was uploaded to App Store Connect on 9 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Submitted for App Review by Jake on 9 Dec 2026.
+- Submitted for App Review by Jake on 9 Dec 2026. Released on 9 Dec 2026 at 17:20 UTC (App Store lookup, 10 Dec 2026).
 - Description: the LUT preset was added in all six languages (`AppStoreMetadata.md`, 9 Dec 2026). Jake entered it in App Store Connect; the entered text was not checked here.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-09/UnderBlue 1.1.18 (24).xcarchive`. Checked: app and share extension are both 1.1.18 (24); dSYMs for both.
 - New since 1.1.17 (found in a flow check, 9 Dec 2026):
@@ -21,7 +21,7 @@ iPhone only. The Mac targets stay at 1.0.2 (3).
 Released together with Mac 1.0.2 (3) (see MacAppStoreRelease.md).
 
 - 1.1.17 (23) was uploaded to App Store Connect on 8 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Submitted for App Review by Jake on 8 Dec 2026.
+- Submitted for App Review by Jake on 8 Dec 2026. 1.1.18 replaced it on the App Store; its own release time is not recorded.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-08/UnderBlue 1.1.17 (23).xcarchive`. Checked: app and share extension are both 1.1.17 (23); dSYMs for both.
 - New since 1.1.16: the LUT preset with its 2D pad (`LUTPresets.md`). The dot starts at the centre; the auto position is not done.
 - Release note: `AppStoreMetadata.md`, "What's New (1.1.17)".
@@ -354,6 +354,13 @@ The complete English and Korean descriptions, promotional text, keywords and rev
   - The 12 new guide URLs: the 2 English ones read "Crawled - currently not indexed". The other 10 read "Discovered - currently not indexed".
   - Google search, 8 Nov to 5 Dec: 5 clicks, 131 impressions, CTR 3.8%, average position 14.4. All 5 clicks went to the app comparison guide (es 3, en 1, ja 1).
   - Bing: the sitemap was last crawled on 17 Nov, 38 URLs. The 12 new guides are not read yet. Site Explorer has no data. Clicks and impressions are 0 from 18 Nov to 5 Dec.
+- 9 Dec 2026, guide SEO (`underblue-support` 5f5d6cf, `underblue-site` f868194):
+  - New hub page per language at `<locale>/guides/`, with `CollectionPage` and `BreadcrumbList` JSON-LD. The sitemap now has 56 URLs.
+  - Guide breadcrumbs link to the hub. Landing pages link their guides heading to it.
+  - Photo tips, phone housing and action camera guides: the first sentence now names the title topic, in 6 languages.
+  - The landing pages also picked up the LUT copy from 1.1.17.
+  - The sitemap was submitted again, and indexing of `/guides/` was requested.
+  - The `underblue-site` clone needs the same repo-local `jakeleekr13-otter` credential helper as `underblue-support`. Without it, push uses JakeLee-KR and gets 403.
 - Bing Webmaster Tools:
   - Both `https://jakeleekr13-otter.github.io/underblue-support/` and `https://jakeleekr13-otter.github.io/` are added as sites.
   - Neither site has `BingSiteAuth.xml` or a `msvalidate.01` meta tag. How they were verified is not recorded.

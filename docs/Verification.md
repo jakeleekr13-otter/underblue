@@ -203,7 +203,7 @@ Why: finding 6.2 of the flow review (`Roadmap.md`).
 
 Checked on the Mac: 26 unit tests pass, 2 skipped probes. New: `MacModelTests.testRunResultCountsOnlyThisRun` and `BatchEngineTests.testStartOnlyRunsTheGivenItems`. The iOS app builds (`BatchEngine` is shared).
 
-Open: not run in the signed app. The Mac 1.0 build in review does not have it.
+Open: not run in the signed app. Shipped in Mac 1.0.1 (2) (17 Nov 2026).
 
 ## "Ready to save" keeps the file (4 Nov 2026, merged to `main`)
 

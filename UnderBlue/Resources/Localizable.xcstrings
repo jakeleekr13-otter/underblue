@@ -2257,47 +2257,6 @@
         }
       }
     },
-    "Custom starts from the Natural Dive result. Adjust it with five sliders." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom starts from the Natural Dive result. Adjust it with five sliders."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Personalizado parte del resultado de Buceo natural. Ajústalo con cinco reguladores."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "カスタムはナチュラルダイブの結果から始まります。5つのスライダーで調整できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "사용자는 내추럴 다이브 결과에서 시작합니다. 슬라이더 5개로 조절하세요."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自定义以自然潜水的效果为起点，可用五个滑块调整。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自訂以自然潛水的效果為起點，可用五個滑桿調整。"
-          }
-        }
-      }
-    },
     "Deep Dive" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3364,47 +3323,6 @@
         }
       }
     },
-    "For a video, 3s Preview plays three seconds from the current position, then returns." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For a video, 3s Preview plays three seconds from the current position, then returns."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En un vídeo, Ver 3 s reproduce tres segundos desde la posición actual y luego vuelve."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ビデオでは、3秒プレビューで現在の位置から3秒再生し、元の位置に戻ります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "동영상에서는 3초 미리보기가 현재 위치부터 3초를 재생한 뒤 돌아옵니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "对于视频，“3秒预览”会从当前位置播放三秒，然后返回。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "對於影片，「3秒預覽」會從目前位置播放三秒，然後返回。"
-          }
-        }
-      }
-    },
     "Format" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4225,43 +4143,43 @@
         }
       }
     },
-    "Pick a look: Natural Dive, Tropical or Deep Dive. Intensity sets how strong it is." : {
+    "Pick a look, then adjust it." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pick a look: Natural Dive, Tropical or Deep Dive. Intensity sets how strong it is."
+            "value" : "Pick a look, then adjust it."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige un efecto: Buceo natural, Tropical o Buceo profundo. Intensidad define su fuerza."
+            "value" : "Elige un efecto y luego ajústalo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ナチュラルダイブ、トロピカル、ディープダイブから選びます。強度で効果の強さを調整できます。"
+            "value" : "効果を選んで、調整します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내추럴 다이브, 트로피컬, 딥 다이브 중 하나를 고르세요. 강도로 효과의 세기를 조절합니다."
+            "value" : "효과를 고른 다음 조절하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择自然潜水、热带或深潜效果。用强度调整效果的强弱。"
+            "value" : "选择一种效果，然后进行调整。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇自然潛水、熱帶或深潛效果。用強度調整效果的強弱。"
+            "value" : "選擇一種效果，然後進行調整。"
           }
         }
       }

@@ -354,6 +354,13 @@ The complete English and Korean descriptions, promotional text, keywords and rev
   - The 12 new guide URLs: the 2 English ones read "Crawled - currently not indexed". The other 10 read "Discovered - currently not indexed".
   - Google search, 8 Nov to 5 Dec: 5 clicks, 131 impressions, CTR 3.8%, average position 14.4. All 5 clicks went to the app comparison guide (es 3, en 1, ja 1).
   - Bing: the sitemap was last crawled on 17 Nov, 38 URLs. The 12 new guides are not read yet. Site Explorer has no data. Clicks and impressions are 0 from 18 Nov to 5 Dec.
+- 9 Dec 2026, guide SEO (`underblue-support` 5f5d6cf, `underblue-site` f868194):
+  - New hub page per language at `<locale>/guides/`, with `CollectionPage` and `BreadcrumbList` JSON-LD. The sitemap now has 56 URLs.
+  - Guide breadcrumbs link to the hub. Landing pages link their guides heading to it.
+  - Photo tips, phone housing and action camera guides: the first sentence now names the title topic, in 6 languages.
+  - The landing pages also picked up the LUT copy from 1.1.17.
+  - The sitemap was submitted again, and indexing of `/guides/` was requested.
+  - The `underblue-site` clone needs the same repo-local `jakeleekr13-otter` credential helper as `underblue-support`. Without it, push uses JakeLee-KR and gets 403.
 - Bing Webmaster Tools:
   - Both `https://jakeleekr13-otter.github.io/underblue-support/` and `https://jakeleekr13-otter.github.io/` are added as sites.
   - Neither site has `BingSiteAuth.xml` or a `msvalidate.01` meta tag. How they were verified is not recorded.

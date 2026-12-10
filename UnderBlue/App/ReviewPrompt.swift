@@ -35,10 +35,13 @@ struct ReviewPrompt {
     /// Call after the "Saved to Photos" notice closes, so the sheet never covers a running task.
     @MainActor
     func askIfDue(_ requestReview: RequestReviewAction) async {
-        guard shouldAsk(online: true), await Self.isOnline() else { return }
+        guard !Self.isUITest, shouldAsk(online: true), await Self.isOnline() else { return }
         markAsked()
         requestReview()
     }
+
+    /// UI tests launch with `--ui-test-keychain=`. The rating sheet comes late, at a random moment, and blocks the next tap.
+    static var isUITest: Bool { ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--ui-test-keychain=") } }
 
     /// One reading of the current network path. A path that is up counts as online.
     static func isOnline() async -> Bool {

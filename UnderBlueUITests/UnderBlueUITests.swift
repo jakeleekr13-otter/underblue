@@ -130,7 +130,6 @@ final class UnderBlueUITests: XCTestCase {
         XCTAssertTrue(summary.waitForExistence(timeout: 120), "No save summary: \(app.debugDescription)")
         XCTAssertEqual(summary.label, "Saved to Photos: 3")
         app.alerts.buttons["OK"].tap()
-        if app.buttons["Not Now"].waitForExistence(timeout: 2) { app.buttons["Not Now"].tap() }
         app.navigationBars.buttons["UnderBlue"].tap()
         XCTAssertTrue(app.buttons["Select Photo"].waitForExistence(timeout: 10), "The welcome photos should be used")
     }

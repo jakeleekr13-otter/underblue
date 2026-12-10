@@ -59,4 +59,29 @@ final class PurchaseTests: XCTestCase {
         await waitForOwnership(true, store: store)
         XCTAssertTrue(store.isPro)
     }
+    func testRestoreAfterRefundDoesNotGrantPro() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "UnderBlue", withExtension: "storekit"))
+        let session = try SKTestSession(contentsOf: url)
+        session.resetToDefaultState()
+        session.disableDialogs = true
+        session.askToBuyEnabled = false
+        session.clearTransactions()
+        defer { session.clearTransactions(); session.resetToDefaultState() }
+        let store = PurchaseStore()
+        await store.load()
+        await store.purchase()
+        XCTAssertTrue(store.isPro)
+        let transaction = try XCTUnwrap(session.allTransactions().first)
+        try session.refundTransaction(identifier: transaction.identifier)
+        await waitForOwnership(false, store: store)
+        // Restore in the same session that bought and was refunded.
+        await store.restore()
+        XCTAssertFalse(store.isPro)
+        XCTAssertEqual(store.message, String(localized: "No UnderBlue Pro purchase was found for this Apple Account."))
+        // Restore after a relaunch.
+        let relaunched = PurchaseStore()
+        await relaunched.restore()
+        XCTAssertFalse(relaunched.isPro)
+        XCTAssertEqual(relaunched.message, String(localized: "No UnderBlue Pro purchase was found for this Apple Account."))
+    }
 }

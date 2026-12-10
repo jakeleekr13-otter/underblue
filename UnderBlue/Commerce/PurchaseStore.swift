@@ -71,7 +71,10 @@ final class PurchaseStore {
                transaction.productType == .nonConsumable,
                transaction.revocationDate == nil { owned = true }
         }
-        if !owned, case .verified(let latest)? = await Transaction.latest(for: Self.productID),
+        let latestResult = await Transaction.latest(for: Self.productID)
+        var revoked = false
+        if case .verified(let latest)? = latestResult, latest.revocationDate != nil { revoked = true }
+        if !owned, case .verified(let latest)? = latestResult,
            latest.productType == .nonConsumable, latest.revocationDate == nil {
             // Sandbox can leave currentEntitlements empty after a purchase. The latest record still shows it.
             owned = true
@@ -82,7 +85,11 @@ final class PurchaseStore {
         #if DEBUG
         Self.logger.notice("purchase: refresh done entitlements=\(seen) owned=\(owned) session=\(self.unlockedBySession) applied=\(generation == self.entitlementGeneration) wanted=\(Self.productID, privacy: .public)")
         #endif
-        if generation == entitlementGeneration { isPro = owned || unlockedBySession }
+        if generation == entitlementGeneration {
+            // A refund whose Transaction.updates event was missed still clears the session unlock.
+            if revoked { unlockedBySession = false }
+            isPro = owned || unlockedBySession
+        }
     }
     private func accept(_ transaction: Transaction) {
         #if DEBUG

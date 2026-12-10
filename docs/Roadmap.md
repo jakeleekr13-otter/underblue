@@ -166,6 +166,7 @@ Each row names the fact it rests on. Jake decides.
 | 10.3 | Shortcuts action (App Intents): "Correct with UnderBlue" for picked photos | No `AppIntent` code in the app. Not now (Jake, 10 Dec 2026). |
 | 10.4 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
 | 10.5 | Guides that are not indexed | 10 of 12 new guides read "Discovered - currently not indexed" (5 Dec 2026). The 9 Dec hub pages are waiting for a re-check ([AppStoreRelease](AppStoreRelease.md)). |
+| 10.6 | TipKit tips, shown once (Jake, 10 Dec 2026) | No tips and no first-run screen in the app. Basic tips (for example Compare, the LUT pad) go to new users only. A new-feature tip goes to every user who has not used that feature. Existing user: `AppTransaction.originalPurchaseDate` before the tips version, or `reviewPrompt.saves` > 0, or a Keychain trial record. Decide once and save it. If the check fails (offline, error), treat the user as existing. UI tests must hide tips (`Tips.hideAllTipsForTesting()`). The sandbox and TestFlight values of `AppTransaction` are not checked. |
 
 Not a candidate: an iPad app. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
 

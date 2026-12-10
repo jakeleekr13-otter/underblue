@@ -50,6 +50,12 @@ def load_text(version):
         m = re.match(r"- (.+?): (.+)$", line)
         if m and m.group(1) in NOTE_NAMES:
             out[NOTE_NAMES[m.group(1)]]["whatsNew"] = m.group(2).strip()
+    subtitles = {}
+    for line in section(store, "### Subtitle", 3).splitlines():
+        m = re.match(r"- (.+?): (.+)$", line)
+        if m and m.group(1) in NOTE_NAMES:
+            subtitles[NOTE_NAMES[m.group(1)]] = m.group(2).strip()
+            assert len(subtitles[NOTE_NAMES[m.group(1)]]) <= 30, f"{m.group(1)} subtitle is over 30 characters"
     meta = read("docs/AppStoreMetadata.md")
     for line in section(meta, "## Keywords", 2).splitlines():
         m = re.match(r"\*\*(.+?):\*\* (\S+)", line)
@@ -61,7 +67,7 @@ def load_text(version):
         assert len(fields["description"]) <= 4000, f"{loc} description is {len(fields['description'])} chars"
         if "keywords" in fields:
             assert len(fields["keywords"].encode()) <= 100, f"{loc} keywords are over 100 bytes"
-    return out
+    return out, subtitles
 
 
 def ok(status, data, what):
@@ -76,7 +82,7 @@ def main():
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--build", help="build number to attach, for example 4")
     args = ap.parse_args()
-    text = load_text(args.version)
+    text, subtitles = load_text(args.version)
 
     app = ok(*request("GET", f"/v1/apps?filter[bundleId]={BUNDLE_ID}"), "app")["data"][0]
     app_id, app_name = app["id"], app["attributes"]["name"]
@@ -98,24 +104,42 @@ def main():
 
     # App info: every locale needs a name. The new locales take the English name; subtitle is left as is.
     infos = ok(*request("GET", f"/v1/apps/{app_id}/appInfos"), "appInfos")["data"]
-    info = next((i for i in infos if i["attributes"].get("appStoreState") != "READY_FOR_SALE"), infos[0])
+    live = {"READY_FOR_SALE", "READY_FOR_DISTRIBUTION"}
+    editable = [i for i in infos if i["attributes"].get("state") not in live
+                and i["attributes"].get("appStoreState") not in live]
+    if not editable and args.apply:
+        sys.exit("no editable app info (it appears once the new version exists)")
+    info = editable[0] if editable else infos[0]
     info_locs = {l["attributes"]["locale"]: l for l in
                  ok(*request("GET", f"/v1/appInfos/{info['id']}/appInfoLocalizations"), "appInfo locs")["data"]}
+    privacy = (info_locs.get("en-US") or {}).get("attributes", {}).get("privacyPolicyUrl")
     for loc in text:
-        if loc in info_locs:
+        want = {"privacyPolicyUrl": privacy} if privacy else {}
+        if loc in subtitles:
+            want["subtitle"] = subtitles[loc]
+        cur = info_locs.get(loc)
+        if not cur:
+            print(f"[{loc}] app info: add, name = {app_name}, {sorted(want)}")
+            if args.apply:
+                body = {"data": {"type": "appInfoLocalizations", "attributes": {"locale": loc, "name": app_name, **want},
+                                 "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info["id"]}}}}}
+                ok(*request("POST", "/v1/appInfoLocalizations", body), f"{loc} app info")
             continue
-        print(f"[{loc}] app info: add, name = {app_name}")
-        if args.apply:
-            body = {"data": {"type": "appInfoLocalizations", "attributes": {"locale": loc, "name": app_name},
-                             "relationships": {"appInfo": {"data": {"type": "appInfos", "id": info["id"]}}}}}
-            ok(*request("POST", "/v1/appInfoLocalizations", body), f"{loc} app info")
+        changes = {k: v for k, v in want.items() if (cur["attributes"].get(k) or "") != v}
+        print(f"[{loc}] app info: " + (f"update {sorted(changes)}" if changes else "same"))
+        if args.apply and changes:
+            body = {"data": {"type": "appInfoLocalizations", "id": cur["id"], "attributes": changes}}
+            ok(*request("PATCH", f"/v1/appInfoLocalizations/{cur['id']}", body), f"{loc} app info update")
 
     existing = {}
     if vid:
         existing = {l["attributes"]["locale"]: l for l in
                     ok(*request("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations?limit=50"),
                        "version locs")["data"]}
+    support = (existing.get("en-US") or {}).get("attributes", {}).get("supportUrl")
     for loc, fields in text.items():
+        if support:
+            fields["supportUrl"] = support
         cur = existing.get(loc)
         changes = {k: v for k, v in fields.items() if not cur or (cur["attributes"].get(k) or "") != v}
         if not changes:

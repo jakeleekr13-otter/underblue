@@ -6,7 +6,7 @@ It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md
 ## Current release: Mac 1.0.3 (build 4), 10 Dec 2026
 
 - 1.0.3 (4) was uploaded to App Store Connect on 10 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Not submitted for App Review here. Jake submits it.
+- Not submitted for App Review here. Jake submits it. Version 1.0.3 is ready in App Store Connect with build 4 and the store text.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-10/UnderBlue Mac 1.0.3 (4).xcarchive`. Checked: app and share extension are both 1.0.3 (4); arm64; both sandboxed with the App Group `M3HJ7YK7N7.group.com.underblue.mac`; `en`, `es`, `ja`, `ko`, `zh-Hans`, `zh-Hant` in the app; dSYMs for both. `scripts/check_hardening.sh`: PASS.
 - New since 1.0.2: the release hardening (no visible change) and the shorter Help guide.
 - Store text: the Mac record gets Korean, Japanese, Simplified Chinese, Traditional Chinese and Spanish (Spain). See "Store text (1.0.3)" below.
@@ -14,7 +14,13 @@ It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md
 
 ## Store text (1.0.3)
 
-Approved by Jake on 10 Dec 2026 ("do it all"). Not entered in App Store Connect yet: the Chrome extension was not connected on 10 Dec 2026.
+Approved by Jake on 10 Dec 2026 ("do it all").
+
+Entered in App Store Connect on 10 Dec 2026 with `scripts/asc_store_text.py --version 1.0.3 --apply --build 4` (App Store Connect API, shared client in `~/.config/appstoreconnect`):
+- Version 1.0.3 created. Build 4 attached (state VALID).
+- Six languages: description, What's New, keywords (not English), support URL; app info: name (English), subtitle, privacy policy URL.
+- Read back from the API: every field matches this file. A second dry run shows no change left.
+- Screenshots: only English has a set. The new languages have none. Not checked here what the store shows for them.
 
 The English description fixes two gaps in the live 1.0.2 text (App Store lookup, 10 Dec 2026):
 - The live text says "Try one photo export and one 10-second video for free". The app gives 3 photo exports, then 1 photo every 24 hours, and the first 10 seconds of 1 video every 24 hours, all with a watermark (`TrialPolicy`, Help text).
@@ -164,6 +170,18 @@ Same general note as iPhone 1.1.18 (`AppStoreMetadata.md`).
 - Simplified Chinese: 提升了性能和稳定性。
 - Traditional Chinese: 提升了效能與穩定性。
 - Spanish (Spain): Mejoras de rendimiento y estabilidad.
+
+### Subtitle
+
+At most 30 characters. English stays as live. The app name stays English in every language: App Store names must be unique, and the iPhone app already uses the translated names.
+
+- Korean: 수중 사진·영상 색 일괄 보정
+- Japanese: 水中写真・動画の色をまとめて補正
+- Simplified Chinese: 批量还原水下照片与视频的色彩
+- Traditional Chinese: 批次還原水下照片與影片的色彩
+- Spanish (Spain): Color submarino por lotes
+
+Support URL and Privacy Policy URL: the same as English in every language.
 
 ### Keywords
 

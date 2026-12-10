@@ -3,7 +3,173 @@
 Created: 2026-10-20. Updated: 2026-10-20 (later the same day). The Mac app is built; see [MacApp.md](MacApp.md) for the state. This file is stage 8 of that plan.
 It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md](AppStoreMetadata.md) (iOS).
 
-## Current release: Mac 1.0.2 (build 3), 8 Dec 2026
+## Current release: Mac 1.0.3 (build 4), 10 Dec 2026
+
+- 1.0.3 (4) was uploaded to App Store Connect on 10 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
+- Not submitted for App Review here. Jake submits it.
+- Archive: `~/Library/Developer/Xcode/Archives/2026-12-10/UnderBlue Mac 1.0.3 (4).xcarchive`. Checked: app and share extension are both 1.0.3 (4); arm64; both sandboxed with the App Group `M3HJ7YK7N7.group.com.underblue.mac`; `en`, `es`, `ja`, `ko`, `zh-Hans`, `zh-Hant` in the app; dSYMs for both. `scripts/check_hardening.sh`: PASS.
+- New since 1.0.2: the release hardening (no visible change) and the shorter Help guide.
+- Store text: the Mac record gets Korean, Japanese, Simplified Chinese, Traditional Chinese and Spanish (Spain). See "Store text (1.0.3)" below.
+- Tests (10 Dec 2026): Mac 32 run, 2 skipped, 0 failed.
+
+## Store text (1.0.3)
+
+Approved by Jake on 10 Dec 2026 ("do it all"). Not entered in App Store Connect yet: the Chrome extension was not connected on 10 Dec 2026.
+
+The English description fixes two gaps in the live 1.0.2 text (App Store lookup, 10 Dec 2026):
+- The live text says "Try one photo export and one 10-second video for free". The app gives 3 photo exports, then 1 photo every 24 hours, and the first 10 seconds of 1 video every 24 hours, all with a watermark (`TrialPolicy`, Help text).
+- The LUT look is not in the feature list. The last Pro sentence has no full stop.
+
+Terms follow the app's own translations (`Localizable.xcstrings`): Correct, the look names, LUT pad words, A folder, Photos library. "Mac" stays out of every text (Guideline 5.2.5, the 1.0 (1) rejection).
+
+### English (U.S.)
+
+UnderBlue brings believable colour and clarity back to underwater photos and videos. It works on a whole folder at once.
+
+Drag in files or folders from Finder. Pick a look. Press Correct. UnderBlue processes the queue and saves each result to the folder you choose or to your Photos library.
+
+Features:
+• Batch queue for photos and videos together
+• Natural Dive, Tropical and Deep Dive looks
+• LUT look: one pad, from cool to warm and from calm to vivid
+• Custom look with five adjustment sliders
+• Before and after preview for each item
+• Rotate each file on its own
+• Depth-aware photo and video restoration
+• Camera RAW photos supported
+• Original-resolution export (4K and HDR)
+• Fully on-device. No account, no cloud upload.
+
+Try it free, with an UnderBlue watermark: 3 photo exports, then 1 photo every 24 hours, and the first 10 seconds of 1 video every 24 hours. UnderBlue Pro is a one-time purchase. It removes the watermark and unlocks batch processing, unlimited photos, full-length video and supported 4K and HDR export.
+
+UnderBlue is made for recreational diving memories. It is not a scientific colour-measurement or professional grading tool.
+
+### Korean
+
+UnderBlue는 수중 사진과 영상에서 사라진 색과 선명함을 자연스럽게 되살립니다. 폴더 하나를 통째로 한 번에 처리합니다.
+
+Finder에서 파일이나 폴더를 끌어다 놓고, 효과를 고른 뒤 ‘보정’을 누르세요. UnderBlue가 대기열을 차례로 처리하고, 결과를 지정한 폴더나 사진 보관함에 저장합니다.
+
+주요 기능:
+• 사진과 영상을 함께 처리하는 일괄 대기열
+• 내추럴 다이브, 트로피컬, 딥 다이브 효과
+• 패드 하나로 색감을 바꾸는 ‘LUT’ 효과(차갑게–따뜻하게, 차분하게–선명하게)
+• 조절 슬라이더 5개를 갖춘 ‘사용자’ 효과
+• 항목마다 보정 전후 미리보기
+• 파일마다 따로 회전
+• 깊이 인식 사진·영상 복원
+• 카메라 RAW 사진 지원
+• 원본 해상도로 내보내기(4K 및 HDR)
+• 완전한 온디바이스 처리. 계정도, 클라우드 업로드도 없습니다.
+
+UnderBlue 워터마크가 들어간 상태로 무료로 써 볼 수 있습니다. 사진은 3장, 그 후에는 24시간마다 1장, 영상은 24시간마다 1개(처음 10초)를 내보낼 수 있습니다. 일회성 구매인 UnderBlue Pro는 워터마크를 없애고 일괄 처리, 사진 무제한, 전체 길이 영상, 4K 및 지원되는 HDR 내보내기를 잠금 해제합니다.
+
+UnderBlue는 레저 다이빙의 추억을 위한 앱이며 과학적 색 측정이나 전문가용 컬러 그레이딩 도구가 아닙니다.
+
+### Japanese
+
+UnderBlueは、水中の写真とビデオに自然な色と鮮明さを取り戻します。フォルダ全体をまとめて処理できます。
+
+Finderからファイルやフォルダをドラッグし、効果を選んで「補正」を押すだけ。UnderBlueがキューを順に処理し、結果を指定したフォルダか写真ライブラリに保存します。
+
+主な機能：
+• 写真とビデオをまとめて処理できるバッチキュー
+• ナチュラルダイブ、トロピカル、ディープダイブの3つの効果
+• パッドひとつで色合いを変える「LUT」（クール〜ウォーム、おだやか〜ビビッド）
+• 5つの調整スライダーを備えた「カスタム」
+• 項目ごとの補正前後のプレビュー
+• ファイルごとに回転
+• 深度を考慮した写真とビデオの補正
+• カメラのRAW写真に対応
+• 元の解像度で書き出し（4K・HDR）
+• 完全オンデバイス処理。アカウント不要、クラウドへのアップロードなし。
+
+UnderBlueの透かし入りで無料で試せます。写真は3枚、その後は24時間ごとに1枚、ビデオは24時間ごとに1本の最初の10秒を書き出せます。UnderBlue Proは買い切りです。購入すると透かしがなくなり、バッチ処理、写真の無制限書き出し、ビデオの全編書き出し、4K書き出し、対応環境でのHDR書き出しが使えるようになります。
+
+UnderBlueはレジャーダイビングの思い出のためのアプリです。科学的な色測定や、プロ向けのカラーグレーディングのためのツールではありません。
+
+### Simplified Chinese
+
+UnderBlue 为水下照片和视频还原自然的色彩与清晰度，并可一次处理整个文件夹。
+
+从“访达”中拖入文件或文件夹，选择效果，然后点按“校正”。UnderBlue 会依次处理队列，并将每个结果存储到你选择的文件夹或照片图库。
+
+主要功能：
+• 照片和视频可一起加入的批量队列
+• 自然潜水、热带、深潜三种效果
+• 用一个调节板调整色调的“LUT”（冷色–暖色，平静–鲜艳）
+• 带有 5 个调节滑块的“自定义”
+• 每个项目的校正前后预览
+• 可单独旋转每个文件
+• 深度感知的照片和视频还原
+• 支持相机 RAW 照片
+• 以原始分辨率导出（4K 和 HDR）
+• 完全在设备上处理，无需账户，也不上传到云端。
+
+可免费试用，导出内容带 UnderBlue 水印：可导出 3 张照片，之后每 24 小时 1 张；视频每 24 小时可导出 1 个（仅前 10 秒）。UnderBlue Pro 为一次性购买。购买后去除水印，并解锁批量处理、无限导出照片、导出完整视频、4K 导出，在支持的环境下还可导出 HDR。
+
+UnderBlue 专为记录休闲潜水回忆而设计，不是科学测色工具，也不是专业调色工具。
+
+### Traditional Chinese
+
+UnderBlue 為水下照片與影片還原自然的色彩與清晰度，並可一次處理整個資料夾。
+
+從 Finder 拖入檔案或資料夾，選擇效果，然後按下「校正」。UnderBlue 會依序處理佇列，並將每個結果儲存到你選擇的資料夾或照片圖庫。
+
+主要功能：
+• 照片與影片可一起加入的批次佇列
+• 自然潛水、熱帶、深潛三種效果
+• 用一個調整板調整色調的「LUT」（冷色–暖色，平靜–鮮艷）
+• 具備 5 個調整滑桿的「自訂」
+• 每個項目的校正前後預覽
+• 可個別旋轉每個檔案
+• 深度感知的照片與影片還原
+• 支援相機 RAW 照片
+• 以原始解析度匯出（4K 與 HDR）
+• 完全在裝置上處理，無需帳號，也不上傳到雲端。
+
+可免費試用，匯出內容含 UnderBlue 浮水印：可匯出 3 張照片，之後每 24 小時 1 張；影片每 24 小時可匯出 1 部（僅前 10 秒）。UnderBlue Pro 為一次性購買。購買後移除浮水印，並解鎖批次處理、無限匯出照片、匯出完整影片、4K 匯出，在支援的環境下還可匯出 HDR。
+
+UnderBlue 專為記錄休閒潛水回憶而設計，不是科學測色工具，也不是專業調色工具。
+
+### Spanish (Spain)
+
+UnderBlue devuelve un color realista y la nitidez a tus fotos y vídeos submarinos. Procesa una carpeta entera de una vez.
+
+Arrastra archivos o carpetas desde el Finder, escoge un efecto y pulsa Corregir. UnderBlue procesa la cola y guarda cada resultado en la carpeta que elijas o en tu fototeca.
+
+Funciones:
+• Cola por lotes para fotos y vídeos a la vez
+• Efectos Buceo natural, Tropical y Buceo profundo
+• Efecto LUT: un solo panel, de frío a cálido y de suave a vívido
+• Efecto Personalizado con cinco controles deslizantes
+• Vista previa del antes y el después de cada elemento
+• Giro de cada archivo por separado
+• Restauración de fotos y vídeos según la profundidad
+• Compatible con fotos RAW de cámara
+• Exportación en la resolución original (4K y HDR)
+• Procesado totalmente en el dispositivo, sin cuenta ni subida a la nube.
+
+Pruébala gratis con marca de agua de UnderBlue: 3 exportaciones de fotos y, después, 1 foto cada 24 horas, y los primeros 10 segundos de 1 vídeo cada 24 horas. UnderBlue Pro es una compra única que quita la marca de agua y desbloquea el procesado por lotes, fotos ilimitadas, vídeos completos y la exportación en 4K y HDR cuando sea compatible.
+
+UnderBlue está pensada para los recuerdos del buceo recreativo. No es una herramienta científica de medición del color ni de corrección de color profesional.
+
+### What's New (1.0.3)
+
+Same general note as iPhone 1.1.18 (`AppStoreMetadata.md`).
+
+- English: Improved performance and stability.
+- Korean: 성능과 안정성을 높였습니다.
+- Japanese: パフォーマンスと安定性を向上しました。
+- Simplified Chinese: 提升了性能和稳定性。
+- Traditional Chinese: 提升了效能與穩定性。
+- Spanish (Spain): Mejoras de rendimiento y estabilidad.
+
+### Keywords
+
+The iPhone keywords per language (`AppStoreMetadata.md`, "Keywords") fit the Mac app too. English stays as live.
+
+## Mac 1.0.2 (build 3), 8 Dec 2026 (history)
 
 - 1.0.2 (3) was uploaded to App Store Connect on 8 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
 - Submitted for App Review by Jake on 8 Dec 2026. Released on 8 Dec 2026 at 18:26 UTC (App Store lookup, 10 Dec 2026, id `6824797138`).

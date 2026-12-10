@@ -164,9 +164,10 @@ Each row names the fact it rests on. Jake decides.
 | 10.1 | Ask for a rating sooner | Done on `main`, not released: from the 3rd save (Jake, 10 Dec 2026). The Mac app has no rating prompt. Before, `ReviewPrompt` waited for 10 saves. A free user gets 3 photos, then 1 a day. Ratings: Korea 6, other stores checked 0. |
 | 10.2 | Photos editing extension: correct a photo from inside the Photos app | No `PHContentEditing` code in the app. The share sheet makes a copy; an editing extension keeps one photo with an undo. |
 | 10.3 | Shortcuts action (App Intents): "Correct with UnderBlue" for picked photos | No `AppIntent` code in the app. |
-| 10.4 | iPad app | iPhone only (`TARGETED_DEVICE_FAMILY = 1`). The Mac layout (queue, preview, inspector) already exists. |
-| 10.5 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
-| 10.6 | Guides that are not indexed | 10 of 12 new guides read "Discovered - currently not indexed" (5 Dec 2026). The 9 Dec hub pages are waiting for a re-check ([AppStoreRelease](AppStoreRelease.md)). |
+| 10.4 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
+| 10.5 | Guides that are not indexed | 10 of 12 new guides read "Discovered - currently not indexed" (5 Dec 2026). The 9 Dec hub pages are waiting for a re-check ([AppStoreRelease](AppStoreRelease.md)). |
+
+Not a candidate: an iPad app. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
 
 
 1. Row 2.1: the Mac hardening, before the next Mac build.

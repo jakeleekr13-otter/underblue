@@ -8,6 +8,8 @@ Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simu
 
 - iPhone 1.1.18 (24), released 9 Dec 2026.
 - Mac 1.0.2 (3), released 8 Dec 2026. The Mac app is a separate purchase (`docs/MacApp.md`).
+- In progress: Mac 1.0.3 (4) in App Review; iPhone 1.1.19 (25) uploaded (10 Dec 2026).
+- Store text goes in through the App Store Connect API: `scripts/asc_store_text.py`.
 - Release records: [AppStoreRelease](docs/AppStoreRelease.md), [MacAppStoreRelease](docs/MacAppStoreRelease.md). Open work: [Roadmap](docs/Roadmap.md).
 
 ## Current behavior

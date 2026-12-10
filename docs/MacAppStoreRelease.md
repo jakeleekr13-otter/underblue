@@ -6,7 +6,7 @@ It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md
 ## Current release: Mac 1.0.3 (build 4), 10 Dec 2026
 
 - 1.0.3 (4) was uploaded to App Store Connect on 10 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Not submitted for App Review here. Jake submits it. Version 1.0.3 is ready in App Store Connect with build 4 and the store text.
+- Submitted for App Review by Jake on 10 Dec 2026. State on 10 Dec 2026: `WAITING_FOR_REVIEW` (App Store Connect API).
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-10/UnderBlue Mac 1.0.3 (4).xcarchive`. Checked: app and share extension are both 1.0.3 (4); arm64; both sandboxed with the App Group `M3HJ7YK7N7.group.com.underblue.mac`; `en`, `es`, `ja`, `ko`, `zh-Hans`, `zh-Hant` in the app; dSYMs for both. `scripts/check_hardening.sh`: PASS.
 - New since 1.0.2: the release hardening (no visible change) and the shorter Help guide.
 - Store text: the Mac record gets Korean, Japanese, Simplified Chinese, Traditional Chinese and Spanish (Spain). See "Store text (1.0.3)" below.

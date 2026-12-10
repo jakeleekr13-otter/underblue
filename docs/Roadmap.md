@@ -1,28 +1,30 @@
 # UnderBlue roadmap
 
-Status: draft, updated 8 Dec 2026. Nothing here is decided unless a line says "Jake".
+Status: draft, updated 10 Dec 2026. Nothing here is decided unless a line says "Jake".
 
 This page only collects open work. Each row points to the document that holds the details.
 
 Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026). He reports a problem when he finds one.
 
-## Where we are (12 Nov 2026, with 8 Dec 2026 added)
+## Where we are (App Store lookup, 10 Dec 2026)
 
-- 8 Dec 2026: iPhone 1.1.17 (23) and Mac 1.0.2 (3) were submitted for App Review. New: the LUT preset (row 5.1).
-- iPhone 1.1.14 (20) is on the App Store. It was released on 11 Nov 2026 at 16:10 UTC (App Store lookup, 12 Nov 2026). New: video preview zoom (section 8).
-- 1.1.13 (19) added Quick, quality levels and the estimate without a probe (section 7). 1.1.11 (17) held the flow review fixes. 1.1.10 (16) added the free trial with a watermark.
-- The Mac app 1.0 (1) was resubmitted on 28 Oct 2026 after a rejection for "for Mac" in the name ([MacAppStoreRelease](MacAppStoreRelease.md)). An App Store lookup by bundle ID on 12 Nov 2026 found no Mac app. The review result is not recorded here.
+- iPhone 1.1.18 (24) is on the App Store, released 9 Dec 2026 at 17:20 UTC. New: batch Save All goes on after memory warnings; landscape side panel in batch.
+- Mac 1.0.2 (3) is on the App Store, released 8 Dec 2026 at 18:26 UTC.
+- 1.1.17 (23) and Mac 1.0.2 (3) added the LUT preset (row 5.1) and Rotate for photos (row 9.4).
+- Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) brought the `main` work since 1.0: the new free trial, video preview zoom, the video orientation fix and Rotate.
+- 1.1.13 (19) added Quick, quality levels and the estimate without a probe (section 7). 1.1.10 (16) added the free trial with a watermark.
+- iPhone ratings (lookup, 10 Dec 2026): Korea 6; US, Japan, Spain, Taiwan, Mexico 0. Mac, US: 0.
 - The restoration run is done for photos ([RestorationExperiments](RestorationExperiments.md)).
 - The website has landing pages in six languages ([AppStoreRelease](AppStoreRelease.md)).
 
-## 2. Mac app 1.0 release (after the first review)
+## 2. Mac app (released; open follow-ups)
 
-Order matters. The hardening changes the binary, so it comes before the archive.
+Mac 1.0 (1) passed App Review on 17 Nov 2026. The hardening was planned before the next Mac build. Mac 1.0.1 (2) and 1.0.2 (3) shipped without it.
 
 | # | Work | State | Source |
 |---|---|---|---|
-| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Jake: do it before the next Mac build. Jake, 3 Nov 2026: start after the first Mac review ends. The iPhone 1.1.7 archive is measured: the archive strips symbols; field names and Metal names stay. | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
-| 2.2 | Mac archive with the work on `main` since 1.0 (1): the new free trial, the Mac flow fixes of 4 Nov 2026, and video preview zoom | Open. The build in review has the old trial. | [MacAppStoreRelease](MacAppStoreRelease.md) |
+| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Open. Checked 10 Dec 2026: no `SWIFT_REFLECTION_METADATA_LEVEL` in the project, and the Metal kernels keep their names (`UnderBlueRestoration`, …). Jake (26 Oct, 3 Nov 2026): do it before the next Mac build, after the first review. The iPhone 1.1.7 archive is measured: the archive strips symbols; field names and Metal names stay. | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
+| 2.2 | Mac archive with the work on `main` since 1.0 (1): the new free trial, the Mac flow fixes of 4 Nov 2026, and video preview zoom | Done. Mac 1.0.1 (2), 17 Nov 2026. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.4 | Metadata parts 2 and 3, IAP display name and description | Drafts not finished. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.5 | Japanese and Chinese text: ship as is, or get a native review | Jake decides. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.6 | Thin bright or dark lines on some edges (turtle, clownfish) | Softer since `ad6ab7f`, not gone. | [MacApp](MacApp.md) |
@@ -50,7 +52,7 @@ Order matters. The hardening changes the binary, so it comes before the archive.
 
 | # | Idea | State | Source |
 |---|---|---|---|
-| 5.1 | LUT presets (fixed pool, auto pick) | Jake decided to build it (7 Dec). In iPhone 1.1.17 (23) and Mac 1.0.2 (3), in review since 8 Dec 2026. Open: auto position (L5), guard run (L4). | [LUTPresets](LUTPresets.md) |
+| 5.1 | LUT presets (fixed pool, auto pick) | Released in iPhone 1.1.17 (23) and Mac 1.0.2 (3). Open: auto position (L5), guard run (L4), wider pad range. | [LUTPresets](LUTPresets.md) |
 | 5.2 | iPhone Duo | Stage 2 (fold split) built on 19 Oct 2026. Open: video preview fails on the iOS 27.1 Duo simulator; rotation while folded not checked. | [iPhoneDuoSupportPlan](iPhoneDuoSupportPlan.md) |
 | 5.3 | ProRAW 48 MP and many 48 MP photos in one batch | Jake: accepted as open (26 Oct). | [Verification](Verification.md) |
 | 5.4 | "Changes waiting for the final round" (5 commits) | The list dates from 29 Sep. Not updated since. Jake: run the round, or close the list. | [Verification](Verification.md) |
@@ -116,8 +118,8 @@ Notes for 7.8 (heat):
 
 | # | Work | State | Source |
 |---|---|---|---|
-| 8.1 | Zoom on the video preview, while paused and while playing | Shipped in iPhone 1.1.14 (20). The Mac code is on `main`, for the next Mac build. | `ZoomableVideoPreview.swift` |
-| 8.2 | Mac: no playback and no zoom during the scene analysis, as on the iPhone | On `main`, for the next Mac build. Before, the Mac played the original during the analysis. | `PreviewPane.swift` |
+| 8.1 | Zoom on the video preview, while paused and while playing | iPhone 1.1.14 (20), Mac 1.0.1 (2). | `ZoomableVideoPreview.swift` |
+| 8.2 | Mac: no playback and no zoom during the scene analysis, as on the iPhone | Mac 1.0.1 (2). Before, the Mac played the original during the analysis. | `PreviewPane.swift` |
 
 Decided (Jake, 10 Nov 2026):
 
@@ -135,10 +137,10 @@ Notes for 8.1:
 
 | # | Work | State | Source |
 |---|---|---|---|
-| 9.1 | Fix: a video with a 90° or 270° orientation tag exported upside down | iPhone 1.1.15 (21). The Mac code is on `main`, for the next Mac build. | `VideoMetadata.ciTransform` |
+| 9.1 | Fix: a video with a 90° or 270° orientation tag exported upside down | iPhone 1.1.15 (21), Mac 1.0.1 (2). | `VideoMetadata.ciTransform` |
 | 9.2 | Rotate button in the iPhone editor: 90° clockwise per press, preview and export alike | iPhone 1.1.15 (21) in the control row. iPhone 1.1.16 (22): on the preview's top right, below the player's top row (Jake, 16 Nov 2026). | `EditorView.swift`, `VideoRotation` |
-| 9.3 | Mac queue: Rotate per video, for its preview and its export | On `main`, for the next Mac build. | `PreviewPane.swift`, `BatchEngine.setRotation` |
-| 9.4 | Rotate in the iPhone photo editor: 90° clockwise per press. Preview, Compare and export use the same turn. The subject picker turns with the photo. | Built 8 Dec 2026, not released. The Mac queue turns photos too, per file. The iPhone batch has no Rotate (Jake, 8 Dec 2026). | `EditorView.swift`, `PreviewPane.swift`, `PhotoProcessor.preview/export`, `BatchEngine.setRotation` |
+| 9.3 | Mac queue: Rotate per video, for its preview and its export | Mac 1.0.1 (2). | `PreviewPane.swift`, `BatchEngine.setRotation` |
+| 9.4 | Rotate in the iPhone photo editor: 90° clockwise per press. Preview, Compare and export use the same turn. The subject picker turns with the photo. | iPhone 1.1.17 (23), Mac 1.0.2 (3). The Mac queue turns photos too, per file. The iPhone batch has no Rotate (Jake, 8 Dec 2026). | `EditorView.swift`, `PreviewPane.swift`, `PhotoProcessor.preview/export`, `BatchEngine.setRotation` |
 
 Decided (Jake, 13 Nov 2026):
 
@@ -153,8 +155,20 @@ Notes:
 - The test clip `portrait_audio.mov` had no rotation at all: ffmpeg `-metadata rotate=90` wrote no matrix. It is now made by `scripts/rotate_fixture.swift`. With the old code its test fails (0.55); with the fix it passes.
 - The export writes turned pixels with an identity transform. Correction, restoration and the particle filter run before the turn; the watermark goes on after it.
 
-## Recommended order
+## 10. Candidates (found 10 Dec 2026, not decided)
 
-1. Section 2, after the Mac review ends: the Mac release, hardening first. The app is built, and the Mac price is the higher one ([MacApp](MacApp.md)).
+Each row names the fact it rests on. Jake decides.
+
+| # | Idea | Basis |
+|---|---|---|
+| 10.1 | Ask for a rating sooner: for example after the 3rd save, or after the first Pro save | `ReviewPrompt` waits for 10 saves. A free user gets 3 photos, then 1 a day. Ratings: Korea 6, other stores checked 0. |
+| 10.2 | Photos editing extension: correct a photo from inside the Photos app | No `PHContentEditing` code in the app. The share sheet makes a copy; an editing extension keeps one photo with an undo. |
+| 10.3 | Shortcuts action (App Intents): "Correct with UnderBlue" for picked photos | No `AppIntent` code in the app. |
+| 10.4 | iPad app | iPhone only (`TARGETED_DEVICE_FAMILY = 1`). The Mac layout (queue, preview, inspector) already exists. |
+| 10.5 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
+| 10.6 | Guides that are not indexed | 10 of 12 new guides read "Discovered - currently not indexed" (5 Dec 2026). The 9 Dec hub pages are waiting for a re-check ([AppStoreRelease](AppStoreRelease.md)). |
+
+
+1. Row 2.1: the Mac hardening, before the next Mac build.
 2. Section 3: 3.2 waits for real Log clips.
 3. Sections 4 and 5 only when a real photo or a user asks for it.

@@ -9,6 +9,9 @@ Status reflects automated tests in this repository, except where a row says it w
 | Import and names | Files type list; share inbox order and cleanup; saved file names | Automated pass |
 | Share sheet | Extension UI, activation limits (10 photos or 1 video), Live Photo as a still | Device QA required |
 | Filter behavior | Original/0%, 50%, 100%; neutral black/white; red restoration | Automated pass |
+| LUT preset | Look table values (`LookTableTests`); pad stays put, the area beside it scrolls, Reset is on screen (`LookPadUITests`) | Automated, added 8 Dec 2026. Pass/fail of the last run not recorded |
+| Rotate | Photo and video preview and export turn; point mapping; Mac per-item turn (`PhotoRotationUITests`, `VideoRotationUITests`, `BatchEngineTests`) | Automated. Video UI test passed 16 Nov 2026; photo last run not recorded |
+| Batch memory | Save All goes on after iOS memory warnings | Checked by hand: 3 of 3 with an ARW, iPhone 17, 9 Dec 2026 |
 | SDR codecs | H.264 and HEVC | Automated pass |
 | Resolution | 1080p; generated 4K; no upscaling; portrait dimensions | Automated pass |
 | Timing | 24/30/60 fps; variable presentation timestamps; 10-second trial boundary | Automated pass |

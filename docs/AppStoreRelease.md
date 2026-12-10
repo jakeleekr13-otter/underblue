@@ -1,13 +1,13 @@
 # App Store release checklist
 
-Last reviewed: 2026-12-09
+Last reviewed: 2026-12-10
 
 ## Current release: iPhone 1.1.18 (build 24), 9 Dec 2026
 
 iPhone only. The Mac targets stay at 1.0.2 (3).
 
 - 1.1.18 (24) was uploaded to App Store Connect on 9 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Submitted for App Review by Jake on 9 Dec 2026.
+- Submitted for App Review by Jake on 9 Dec 2026. Released on 9 Dec 2026 at 17:20 UTC (App Store lookup, 10 Dec 2026).
 - Description: the LUT preset was added in all six languages (`AppStoreMetadata.md`, 9 Dec 2026). Jake entered it in App Store Connect; the entered text was not checked here.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-09/UnderBlue 1.1.18 (24).xcarchive`. Checked: app and share extension are both 1.1.18 (24); dSYMs for both.
 - New since 1.1.17 (found in a flow check, 9 Dec 2026):
@@ -21,7 +21,7 @@ iPhone only. The Mac targets stay at 1.0.2 (3).
 Released together with Mac 1.0.2 (3) (see MacAppStoreRelease.md).
 
 - 1.1.17 (23) was uploaded to App Store Connect on 8 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Submitted for App Review by Jake on 8 Dec 2026.
+- Submitted for App Review by Jake on 8 Dec 2026. 1.1.18 replaced it on the App Store; its own release time is not recorded.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-08/UnderBlue 1.1.17 (23).xcarchive`. Checked: app and share extension are both 1.1.17 (23); dSYMs for both.
 - New since 1.1.16: the LUT preset with its 2D pad (`LUTPresets.md`). The dot starts at the centre; the auto position is not done.
 - Release note: `AppStoreMetadata.md`, "What's New (1.1.17)".

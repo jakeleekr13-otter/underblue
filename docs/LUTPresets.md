@@ -2,7 +2,7 @@
 
 Status (8 Dec 2026): the LUT preset and its pad are in the app (L7, iPhone editor, iPhone batch, Mac). The dot starts at the centre: the auto position (L5) and the guard run (L4) are still open.
 
-Released in iPhone 1.1.17 (23) and Mac 1.0.2 (3). Both were submitted for App Review on 8 Dec 2026.
+Released in iPhone 1.1.17 (23) and Mac 1.0.2 (3). Both are on the App Store (lookup, 10 Dec 2026).
 
 History: on 26 Oct 2026 Jake was not sure the presets were needed. On 7 Dec 2026 he decided to build them.
 

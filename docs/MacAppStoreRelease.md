@@ -6,7 +6,7 @@ It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md
 ## Current release: Mac 1.0.2 (build 3), 8 Dec 2026
 
 - 1.0.2 (3) was uploaded to App Store Connect on 8 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
-- Submitted for App Review by Jake on 8 Dec 2026.
+- Submitted for App Review by Jake on 8 Dec 2026. Released on 8 Dec 2026 at 18:26 UTC (App Store lookup, 10 Dec 2026, id `6824797138`).
 - Release note: the English line of `AppStoreMetadata.md`, "What's New (1.1.17)".
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-08/UnderBlue Mac 1.0.2 (3).xcarchive`. Checked: app and share extension are both 1.0.2 (3); dSYMs for both.
 - New since 1.0.1: the LUT preset with its 2D pad in the inspector (`LUTPresets.md`).
@@ -202,4 +202,4 @@ Measured on the iPhone 1.1.7 (13) archive (27 Oct 2026). The Mac archive is not 
 4. Run the signed-build checks: folder write after a relaunch, Finder share menu, Pro after a relaunch, Restore Purchase.
 5. Free Offer codes for friends? (iOS method: IAP → Offer Codes, only after the app is approved.)
 6. Japanese and Chinese translations have no native review. Ship as they are, or review first?
-7. Review the changed review-notes sentence about free runs (Part C, 4 Nov 2026). Paste the notes with the next Mac build. The 1.0 (1) build in review has the old trial.
+7. Review the changed review-notes sentence about free runs (Part C, 4 Nov 2026). Paste the notes with the next Mac build. Mac 1.0.1 (2) shipped the new trial; whether the notes were pasted is not recorded.

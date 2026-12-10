@@ -189,6 +189,17 @@ At most 30 characters. English stays as live. The app name stays English in ever
 
 Support URL and Privacy Policy URL: the same as English in every language.
 
+### Marketing URL
+
+The landing page in each language, as the iPhone app uses. Each page links the Mac app (`id6824797138`). All six answered HTTP 200 on 10 Dec 2026.
+
+- English: https://underblue.enheart.me/
+- Korean: https://underblue.enheart.me/ko/
+- Japanese: https://underblue.enheart.me/ja/
+- Simplified Chinese: https://underblue.enheart.me/zh-hans/
+- Traditional Chinese: https://underblue.enheart.me/zh-hant/
+- Spanish (Spain): https://underblue.enheart.me/es/
+
 ### Keywords
 
 The iPhone keywords per language (`AppStoreMetadata.md`, "Keywords") fit the Mac app too. English stays as live.

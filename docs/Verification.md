@@ -857,6 +857,12 @@ Checked on the iPhone 17 with `VideoParityTests`, against the build before the c
   - Why they hang: storekitd rejects the test session with "com.underblue.app is not installed for development" (`SKInternalErrorDomain Code=3`).
   - StoreKit then uses the real sandbox. `purchase()` waits for a sandbox sign-in that never comes, and the test has no time limit.
   - Seen on 25 Sep and 29 Sep 2026. Why storekitd rejects the app is unknown.
+  - Seen again on 10 Dec 2026 (iPhone 17 simulator, full `PurchaseTests` run). There was no "not installed" line this time, but the result was the same:
+    - `setSimulatedError` ran in the Xcode test context.
+    - The purchase ran in the `Sandbox` context ("Authenticating with no active account for sandbox", interactive). It waited 2.5 hours.
+    - Three later runs passed in the Xcode test context. One of them started from a shut-down simulator.
+    - To find it: `xcrun simctl spawn <sim> log show --predicate 'process == "storekitd" AND subsystem == "com.apple.storekit"'`. Look for `Running task with context: ... Sandbox`.
+  - Each test in `PurchaseTests` has a 2-minute limit. It works only with `-test-timeouts-enabled YES` on `xcodebuild`. `testTimeoutsEnabled="YES"` on the scheme `TestAction` had no effect (checked 10 Dec 2026 with a 200-second test).
 - **LongVideoTests can fail under load.** In one full run, the memory growth was 424 MiB against a 220 MiB limit. Another agent was running at the same time. Run alone twice, it passed with 134 MiB and 154 MiB.
   - Again on 10 Dec 2026 (full unit run, iPhone 17 simulator): 248 MiB against 220 MiB. Run alone twice right after, it passed.
 - **UI tests that already failed at `6a850b4` on this simulator:**

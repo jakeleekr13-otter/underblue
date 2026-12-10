@@ -5,6 +5,9 @@ import StoreKitTest
 
 @MainActor
 final class PurchaseTests: XCTestCase {
+    /// A purchase once waited hours for a sandbox sign-in. Run with `xcodebuild -test-timeouts-enabled YES`
+    /// and a hang fails after 2 minutes. See Verification.md, "PurchaseTests are not run".
+    override func setUp() { super.setUp(); executionTimeAllowance = 120 }
     func waitForOwnership(_ expected: Bool, store: PurchaseStore) async {
         for _ in 0..<60 {
             await store.refreshEntitlement()

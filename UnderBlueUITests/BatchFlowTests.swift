@@ -8,7 +8,7 @@ final class BatchFlowTests: XCTestCase {
         app.launchArguments = ["--ui-test-keychain=batch-flow", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         addUIInterruptionMonitor(withDescription: "Photos access") { alert in
             for label in ["Allow Full Access", "Allow", "OK"] where alert.buttons[label].exists {
-                alert.buttons[label].tap(); return true
+                alert.buttons[label].firstMatch.tap(); return true
             }
             return false
         }

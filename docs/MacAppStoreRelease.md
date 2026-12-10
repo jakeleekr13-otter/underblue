@@ -205,7 +205,8 @@ Tests (10 Dec 2026):
 - Mac tests, Release configuration (`without-names` on, `ENABLE_TESTABILITY=YES`): 32 run, 2 skipped, 0 failed.
 - Mac tests, Debug: 32 run, 2 skipped, 0 failed. iOS unit tests (iPhone 17 simulator): 350 run, 14 skipped, 0 failed. `KernelNameTests` pass on both.
 - The archived Release app opened on this Mac. The window, the LUT pad and the saved choices (pad position, HEIC) showed. A photo export in the archived app was not tried.
-- iOS UI tests: the two batch save tests failed ("No save summary"). On unchanged `main` both failed too, at earlier steps (picker contents, welcome photos). They depend on the simulator's Photos library and trial state. The 3 localized screenshot tests need `SCREENSHOT_LANGUAGE`.
+- Same output before and after (Mac, Release, `BatchEngine`): 3 real photos (2 JPEG, 1 Sony ARW) and 2 real clips (1080p dive clip, GoPro `GX017598.MP4`), Natural Dive and Deep Dive. Every photo and every compared video frame (10%, 50%, 90%) had a pixel difference of 0. One earlier "before" run gave the two JPEGs a difference of up to 6 steps (mean 0.1-0.17) in Natural Dive. A second "before" run matched the "after" runs byte for byte. So one run differed from another of the same build. The cause was not found.
+- iOS UI tests: two batch save tests failed at first ("No save summary"). Cause: the simulator had no Photos add access, or `BatchFlowTests` had reset it, and the free batch test did not answer the system prompt. Fixed in the test (it now taps Allow). After the fix: 18 run, 3 skipped, 0 failed. Skipped: the Pro batch flow (needs Pro) and the two Rotate tests (need `UI_TEST_PHOTO`, `UI_TEST_VIDEO`). The 3 localized screenshot tests need `SCREENSHOT_LANGUAGE`.
 
 Still readable after the change:
 

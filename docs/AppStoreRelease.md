@@ -376,6 +376,16 @@ The complete English and Korean descriptions, promotional text, keywords and rev
   - The landing pages also picked up the LUT copy from 1.1.17.
   - The sitemap was submitted again, and indexing of `/guides/` was requested.
   - The `underblue-site` clone needs the same repo-local `jakeleekr13-otter` credential helper as `underblue-support`. Without it, push uses JakeLee-KR and gets 403.
+- 10 Dec 2026 check (`enheart.me` Domain property):
+  - Sitemap `underblue.enheart.me/sitemap.xml`: "Success", 56 pages, last read 9 Dec.
+  - Page indexing, filtered to this sitemap: 10 indexed, 26 "Crawled - currently not indexed", 14 "Discovered - currently not indexed". The report was last updated 7 Dec, so it has no data after the 9 Dec change.
+  - Performance, last 28 days to 7 Dec, page filter `underblue.enheart.me`: 5 clicks, 140 impressions, CTR 3.6%, average position 14. All 5 clicks still go to the app comparison guide (es 3, en 1, ja 1).
+  - URL Inspection: `/ja/` and `/es/` read "URL is not on Google", "Crawled - currently not indexed". Last crawl: `/ja/` 23 Nov, `/es/` 17 Nov.
+  - Indexing requested for 10 URLs, all "Indexing requested":
+    - `/ja/`, `/es/`
+    - `/ko/guides/`, `/ja/guides/`, `/zh-hans/guides/`, `/zh-hant/guides/`, `/es/guides/`
+    - `/guides/batch-underwater-photos-mac/`, `/ko/guides/fix-blue-green-underwater-photos/`, `/ja/guides/fix-blue-green-underwater-photos/`
+  - The 11th request hit the daily quota. Not requested yet: `/es/guides/fix-blue-green-underwater-photos/`, `/ko/guides/batch-underwater-photos-mac/`, and the other new guide URLs.
 - Bing Webmaster Tools:
   - Both `https://jakeleekr13-otter.github.io/underblue-support/` and `https://jakeleekr13-otter.github.io/` are added as sites.
   - Neither site has `BingSiteAuth.xml` or a `msvalidate.01` meta tag. How they were verified is not recorded.

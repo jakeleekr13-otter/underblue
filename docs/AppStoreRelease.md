@@ -7,7 +7,7 @@ Last reviewed: 2026-12-10
 iPhone only. The Mac targets are at 1.0.3 (4) (`MacAppStoreRelease.md`).
 
 - 1.1.19 (25) was uploaded to App Store Connect on 10 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded.
-- Not submitted for App Review here. Jake submits it.
+- Submitted for App Review by Jake on 10 Dec 2026. State on 10 Dec 2026: `WAITING_FOR_REVIEW` (App Store Connect API).
 - App Store Connect: version 1.1.19 created and What's New set in six languages with `scripts/asc_store_text.py --platform ios --version 1.1.19` (App Store Connect API). The other fields are copied from 1.1.18. Build 25 attached (state VALID). Read back: What's New matches in all six languages; description, keywords, support, marketing URL and promotional text equal 1.1.18 in all six.
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-10/UnderBlue 1.1.19 (25).xcarchive`. Checked: app and share extension are both 1.1.19 (25); iPhone only (device family 1); both have the App Group `group.com.underblue.app`; dSYMs for both; no readable `UnderBlue…` kernel names in `default.metallib`.
 - New since 1.1.18:

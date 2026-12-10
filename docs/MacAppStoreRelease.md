@@ -14,7 +14,7 @@ It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md
 
 ## Store text (1.0.3)
 
-Draft, 10 Dec 2026. Jake reviews it, then enters it in App Store Connect.
+Approved by Jake on 10 Dec 2026 ("do it all"). Not entered in App Store Connect yet: the Chrome extension was not connected on 10 Dec 2026.
 
 The English description fixes two gaps in the live 1.0.2 text (App Store lookup, 10 Dec 2026):
 - The live text says "Try one photo export and one 10-second video for free". The app gives 3 photo exports, then 1 photo every 24 hours, and the first 10 seconds of 1 video every 24 hours, all with a watermark (`TrialPolicy`, Help text).

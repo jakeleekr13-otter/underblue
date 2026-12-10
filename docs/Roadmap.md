@@ -168,8 +168,15 @@ Each row names the fact it rests on. Jake decides.
 | 10.4 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
 | 10.5 | Guides that are not indexed | 10 of 12 new guides read "Discovered - currently not indexed" (5 Dec 2026). The 9 Dec hub pages are waiting for a re-check ([AppStoreRelease](AppStoreRelease.md)). |
 | 10.6 | TipKit tips, shown once (Jake, 10 Dec 2026) | No tips and no first-run screen in the app. Basic tips (for example Compare, the LUT pad) go to new users only. A new-feature tip goes to every user who has not used that feature. Existing user: `AppTransaction.originalPurchaseDate` before the tips version, or `reviewPrompt.saves` > 0, or a Keychain trial record. Decide once and save it. If the check fails (offline, error), treat the user as existing. UI tests must hide tips (`Tips.hideAllTipsForTesting()`). The sandbox and TestFlight values of `AppTransaction` are not checked. |
+| 10.7 | Own watermark, Pro only (Jake, 10 Dec 2026) | From the DeepColors site (deepcolors.app, read 10 Dec 2026). There, a user adds a logo and/or a name. They set opacity, size and one of five positions. The setting is saved and goes on every export. DeepColors sells it to dive shops. UnderBlue has only its own free-trial watermark. A Pro export has none. |
 
 Not a candidate: an iPad app. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
+
+Not candidates, from the DeepColors site (Jake, 10 Dec 2026):
+
+- Keyframe video grading. It does not fit the direction of UnderBlue.
+- A live histogram. UnderBlue has no manual exposure or curve controls. So the user cannot act on a histogram. Look again if manual controls come.
+- Full manual grade, `.cube` LUT export, brush and gradient masks, ProRes export, more languages. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
 
 
 1. Next Mac build: it carries the hardening (row 2.1). Run `scripts/check_hardening.sh` on the archive before upload.

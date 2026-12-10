@@ -50,6 +50,11 @@ def load_text(version):
         m = re.match(r"- (.+?): (.+)$", line)
         if m and m.group(1) in NOTE_NAMES:
             out[NOTE_NAMES[m.group(1)]]["whatsNew"] = m.group(2).strip()
+    for line in section(store, "### Promotional text", 3).splitlines():
+        m = re.match(r"- (.+?): (.+)$", line)
+        if m and m.group(1) in NOTE_NAMES:
+            out[NOTE_NAMES[m.group(1)]]["promotionalText"] = m.group(2).strip()
+            assert len(m.group(2).strip()) <= 170, f"{m.group(1)} promotional text is over 170 characters"
     subtitles = {}
     for line in section(store, "### Subtitle", 3).splitlines():
         m = re.match(r"- (.+?): (.+)$", line)

@@ -171,6 +171,12 @@ Same general note as iPhone 1.1.18 (`AppStoreMetadata.md`).
 - Traditional Chinese: 提升了效能與穩定性。
 - Spanish (Spain): Mejoras de rendimiento y estabilidad.
 
+### Promotional text
+
+English only. App Store Connect shows it without a new review. "on your Mac" was removed on 10 Dec 2026 (Jake): no Apple product names in the store text.
+
+- English: Fix the colour of many underwater photos and videos in one batch. Private, on-device processing. No account needed.
+
 ### Subtitle
 
 At most 30 characters. English stays as live. The app name stays English in every language: App Store names must be unique, and the iPhone app already uses the translated names.
@@ -296,7 +302,7 @@ Not final. Jake asked on 20 Oct for more emphasis on batch jobs. A rewrite is pe
 
 **Subtitle:** `Batch underwater colour fix`
 
-**Promotional text:** Fix the colour of many underwater photos and videos in one batch. Private, on-device processing on your Mac. No account needed.
+**Promotional text:** Fix the colour of many underwater photos and videos in one batch. Private, on-device processing. No account needed.
 
 **Description:**
 

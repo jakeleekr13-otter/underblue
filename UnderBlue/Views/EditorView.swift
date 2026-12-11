@@ -309,7 +309,6 @@ struct EditorView: View {
     }
 }
 
-/// Two panes on either side of the fold, measured in the editor's own coordinates.
 /// Keeps the editor's top edge at the lowest place it has had at this width.
 /// Scrolling the controls made the navigation bar give up about 45 points on an iPhone. The editor moved up,
 /// a photo limited by height grew, and slider renders could flip it back and forth (Jake, 12 Dec 2026).
@@ -328,6 +327,7 @@ struct SteadyTopEdge: Equatable {
     }
 }
 
+/// Two panes on either side of the fold, measured in the editor's own coordinates.
 struct FoldSplit: Equatable {
     /// `.vertical` stacks the panes top to bottom (the fold line runs across); `.horizontal` puts them side by side.
     enum Axis { case vertical, horizontal }

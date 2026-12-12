@@ -153,14 +153,22 @@ actor VideoExporter {
             let (ready, open) = AsyncStream<Void>.makeStream()
             gates.append(open)
             audioTasks.append(Task {
-                for await _ in ready {}
-                // Cancelled before the reader started (the video side failed): reading now would end the app.
-                try Task.checkCancellation()
-                while let sample = try await audioSource.next() {
+                do {
+                    for await _ in ready {}
+                    // Cancelled before the reader started (the video side failed): reading now would end the app.
                     try Task.checkCancellation()
-                    if sample.sampleCount > 0 { try await audioSink.append(sample) }
+                    while let sample = try await audioSource.next() {
+                        try Task.checkCancellation()
+                        if sample.sampleCount > 0 { try await audioSink.append(sample) }
+                    }
+                    audioSink.finish()
+                } catch {
+                    // A track that stops without finish() leaves the writer waiting for it to interleave, and the video
+                    // append and the buffer pool wait with it: the export never ends. Stopping the writer makes the
+                    // video loop fail at its next status check; the error is read from this task's value.
+                    if writer.status == .writing { writer.cancelWriting() }
+                    throw error
                 }
-                audioSink.finish()
             })
         }
         try writer.start()
@@ -210,7 +218,7 @@ actor VideoExporter {
             }
             guard !pending.isEmpty else { break }
             let frame = pending.removeFirst()
-            let destination = try await Self.buffer(from: pool)
+            let destination = try await buffer(from: pool, writer: writer)
             destination.withUnsafeBuffer { VideoColorPipeline.tag($0, hdr: hdr, pq: metadata.dynamicRange == .pq) }
             // One autorelease pool per frame. Without it the memory grew about 3.7 MB per frame with the
             // restoration on (flat with preset Original): the 31 s whale shark clip (931 frames) passed 3 GB on
@@ -297,11 +305,13 @@ actor VideoExporter {
     }
 
     /// A buffer for the next frame. At most 6 frames wait in the encoder: past that the pool gives none, and the frame
-    /// waits for one, as before the receiver API. Any other pool error fails the export.
-    private static func buffer(from pool: CVMutablePixelBuffer.Pool) async throws -> CVMutablePixelBuffer {
+    /// waits for one, as before the receiver API. Any other pool error fails the export, and so does a writer that
+    /// stopped while the frame waits (an audio track failed): its encoder would never free a buffer.
+    private func buffer(from pool: CVMutablePixelBuffer.Pool, writer: AVAssetWriter) async throws -> CVMutablePixelBuffer {
         while true {
             do { return try pool.makeMutablePixelBuffer(.init(allocationThreshold: 6)) }
             catch let error as NSError where error.code == Int(kCVReturnWouldExceedAllocationThreshold) {
+                guard writer.status == .writing else { throw writer.error ?? UnderBlueError.exportFailed }
                 try await Task.sleep(for: .milliseconds(2))
             }
         }

@@ -16,6 +16,10 @@ final class EditorModel {
     private(set) var previewRendering = false
     private var renderToken = 0
     var originalPreview: CGImage?
+    /// The newest original render owns originalPreview, as renderToken does for preview.
+    private var originalToken = 0
+    /// The zoom re-render, so a newer one or close() can stop it.
+    private var detailTask: Task<Void, Never>?
     /// Long side of the photo preview. It doubles once the user zooms in, so fine detail stays sharp.
     private(set) var previewMaxPixel: CGFloat = 1600
     private var detailPreviewBlocked = false
@@ -64,8 +68,7 @@ final class EditorModel {
     func rotationChanged() async {
         if media.kind == .photo {
             do {
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true, maxPixel: previewMaxPixel,
-                                                           rotation: rotation)
+                try await renderOriginal(maxPixel: previewMaxPixel)
             } catch is CancellationError { return } catch { report(error, operation: .preview) }
         }
         await refreshPreview()
@@ -144,7 +147,7 @@ final class EditorModel {
                 // HDR photos keep HDR by default. A gain-map JPEG still shows as SDR where HDR isn't supported.
                 if capability.hdrAvailable { options.range = .hdr }
                 analyzing = false
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true, rotation: rotation)
+                try await renderOriginal(maxPixel: nil)
                 await refreshPreview()
             } else {
                 let metadata = try await SafeReadRetry().run(operation: .inspection) { try await MediaInspector().inspect(media.url) }
@@ -247,6 +250,8 @@ final class EditorModel {
             let rendered = try await photos.preview(media.url, settings: settings, original: false, maxPixel: previewMaxPixel,
                                                     subjects: subjectChoice, rotation: rotation)
             try Task.checkCancellation()
+            // A slower, older render (a 3200 px zoom render behind a slider move) must not replace a newer one.
+            guard token == renderToken else { return }
             preview = rendered
             previewFailures = 0
         } catch is CancellationError { } catch {
@@ -557,13 +562,25 @@ final class EditorModel {
     func requestDetailPreview() {
         guard media.kind == .photo, previewMaxPixel < 3200, !loading, !detailPreviewBlocked else { return }
         previewMaxPixel = 3200
-        Task {
+        detailTask?.cancel()
+        detailTask = Task {
             do {
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true, maxPixel: previewMaxPixel,
-                                                           rotation: rotation)
-            } catch is CancellationError { } catch { report(error, operation: .preview) }
+                try await renderOriginal(maxPixel: previewMaxPixel)
+            } catch is CancellationError { return } catch { report(error, operation: .preview) }
             await refreshPreview()
         }
+    }
+    /// Renders the original (Compare) preview. Only the newest call sets it, so a slow 3200 px render that ends
+    /// after a rotation cannot put the unturned photo back.
+    private func renderOriginal(maxPixel: CGFloat?) async throws {
+        originalToken += 1
+        let token = originalToken
+        let image = if let maxPixel {
+            try await photos.preview(media.url, settings: settings, original: true, maxPixel: maxPixel, rotation: rotation)
+        } else {
+            try await photos.preview(media.url, settings: settings, original: true, rotation: rotation)
+        }
+        if token == originalToken { originalPreview = image }
     }
     func memoryWarning() {
         let failure = Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0)
@@ -591,5 +608,5 @@ final class EditorModel {
         // Keep one actionable alert visible instead of presenting a stream of duplicates.
         if self.error == nil { self.error = failure.message; errorNeedsSettings = failure.kind == .permission }
     }
-    func close() { cancelEstimates(); stopClip(rewind: false); player?.pause(); exportTask?.cancel(); discardCompleted(); TemporaryFiles.remove(media.url) }
+    func close() { detailTask?.cancel(); cancelEstimates(); stopClip(rewind: false); player?.pause(); exportTask?.cancel(); discardCompleted(); TemporaryFiles.remove(media.url) }
 }

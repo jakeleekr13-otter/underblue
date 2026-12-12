@@ -8,6 +8,8 @@ import UniformTypeIdentifiers
 final class PhotoFormatTests: XCTestCase {
     let engine = FilterEngine()
     static let captureDate = "2026:09:28 10:11:12"
+    static let captureOffset = "+08:00"
+    static let latitude = 11.95
 
     /// A small JPEG with colour detail and a capture date, like a camera photo.
     func makeSource() throws -> URL {
@@ -18,8 +20,13 @@ final class PhotoFormatTests: XCTestCase {
         let image = gradient.outputImage!.cropped(to: CGRect(x: 0, y: 0, width: 96, height: 64))
         let cg = try XCTUnwrap(engine.context.createCGImage(image, from: image.extent, format: .RGBA8, colorSpace: FilterEngine.photoSpace))
         let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, UTType.jpeg.identifier as CFString, 1, nil))
-        let exif: [CFString: Any] = [kCGImagePropertyExifDateTimeOriginal: Self.captureDate]
-        CGImageDestinationAddImage(destination, cg, [kCGImagePropertyExifDictionary: exif] as CFDictionary)
+        let exif: [CFString: Any] = [kCGImagePropertyExifDateTimeOriginal: Self.captureDate,
+                                     kCGImagePropertyExifOffsetTimeOriginal: Self.captureOffset]
+        let gps: [CFString: Any] = [kCGImagePropertyGPSLatitude: Self.latitude, kCGImagePropertyGPSLatitudeRef: "N",
+                                    kCGImagePropertyGPSLongitude: 121.92, kCGImagePropertyGPSLongitudeRef: "E"]
+        let tiff: [CFString: Any] = [kCGImagePropertyTIFFMake: "UnderBlueTests", kCGImagePropertyTIFFModel: "Fixture"]
+        CGImageDestinationAddImage(destination, cg, [kCGImagePropertyExifDictionary: exif, kCGImagePropertyGPSDictionary: gps,
+                                                     kCGImagePropertyTIFFDictionary: tiff] as CFDictionary)
         XCTAssertTrue(CGImageDestinationFinalize(destination))
         return url
     }
@@ -92,6 +99,22 @@ final class PhotoFormatTests: XCTestCase {
         XCTAssertEqual(exif[kCGImagePropertyExifDateTimeOriginal] as? String, Self.captureDate)
         // Same correction in both formats; only the encoding differs.
         for (a, b) in zip(try average(jpeg), try average(heic)) { XCTAssertEqual(a, b, accuracy: 0.01) }
+    }
+
+    /// The capture time zone, the place and the camera survive the export, so Photos files the result by the original.
+    func testExportKeepsTimeZonePlaceAndCamera() async throws {
+        let source = try makeSource()
+        defer { TemporaryFiles.remove(source) }
+        let output = try await PhotoProcessor().export(source, settings: FilterSettings(preset: .natural))
+        defer { TemporaryFiles.remove(output) }
+        let info = try properties(output)
+        let exif = try XCTUnwrap(info[kCGImagePropertyExifDictionary] as? [CFString: Any])
+        XCTAssertEqual(exif[kCGImagePropertyExifOffsetTimeOriginal] as? String, Self.captureOffset)
+        let gps = try XCTUnwrap(info[kCGImagePropertyGPSDictionary] as? [CFString: Any])
+        XCTAssertEqual(gps[kCGImagePropertyGPSLatitude] as? Double ?? 0, Self.latitude, accuracy: 0.001)
+        let tiff = try XCTUnwrap(info[kCGImagePropertyTIFFDictionary] as? [CFString: Any])
+        XCTAssertEqual(tiff[kCGImagePropertyTIFFMake] as? String, "UnderBlueTests")
+        XCTAssertEqual(info[kCGImagePropertyOrientation] as? Int ?? 1, 1)
     }
 
     func testFormatStoreDefaultsToJPEGAndRoundTrips() {

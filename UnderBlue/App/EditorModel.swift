@@ -91,7 +91,7 @@ final class EditorModel {
     var showPro = false
     /// Shown on the Pro screen, for example when the next free export is hours away.
     var proReason: String?
-    private var backgroundTask = BackgroundTask()
+    private let backgroundTask = BackgroundTask()
     private var exportPause = ExportPause()
     private var cancellationNotice = String(localized: "Export cancelled")
     var completedURL: URL?
@@ -385,9 +385,7 @@ final class EditorModel {
         cancellationNotice = String(localized: "Export cancelled")
         let pause = ExportPause()
         exportPause = pause
-        backgroundTask.begin("Finish or cancel export") { [weak self] in
-            Task { @MainActor in self?.cancelForBackground() }
-        }
+        backgroundTask.begin("Finish or cancel export") { [weak self] in self?.cancelForBackground() }
         exportTask = Task {
             var reserved = false
             defer {

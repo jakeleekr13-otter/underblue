@@ -59,7 +59,7 @@ final class BatchModel: Identifiable {
     var proReason: String?
     var saveTask: Task<Void, Never>?
     private var interruption: String?
-    private var backgroundTask = BackgroundTask()
+    private let backgroundTask = BackgroundTask()
 
     init(media: [ImportedMedia], diagnostics: DiagnosticRecorder, adjustmentStore: CustomAdjustmentsStore = .init(),
          formatStore: PhotoFormatStore = .init()) {
@@ -148,7 +148,7 @@ final class BatchModel: Identifiable {
         saveTotal = pendingCount
         interruption = nil
         backgroundTask.begin("Finish batch save") { [weak self] in
-            Task { @MainActor in self?.stop(because: String(localized: "Saving stopped because UnderBlue went into the background. Keep the app open and try again.")) }
+            self?.stop(because: String(localized: "Saving stopped because UnderBlue went into the background. Keep the app open and try again."))
         }
         saveTask = Task {
             defer {

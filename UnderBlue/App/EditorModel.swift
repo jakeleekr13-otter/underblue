@@ -573,7 +573,9 @@ final class EditorModel {
         // Later previews go back to the standard size, for the rest of this edit; the current ones stay on screen.
         previewMaxPixel = 1600
         detailPreviewBlocked = true
-        if exporting { cancellationNotice = failure.message; exportTask?.cancel() }
+        // A photo export goes on, as in BatchModel.memoryWarning: one 20 MP ARW export raised 9 to 16 warnings on an
+        // iPhone 17 and still finished (9 Dec 2026). Cancelling threw away a photo that was already rendered.
+        if exporting, media.kind == .video { cancellationNotice = failure.message; exportTask?.cancel() }
     }
     func playbackFailed(_ notification: Notification) {
         guard let item = notification.object as? AVPlayerItem, item === player?.currentItem else { return }

@@ -21,6 +21,7 @@ Status reflects automated tests in this repository, except where a row says it w
 | Long export | Two-minute 3,600-frame sequential export; bounded post-warmup memory after output-pool cap | Automated pass |
 | Video V2 logic | Device/source policy separation; thermal analysis degradation; per-channel confidence; persistent environment reset; false-reset suppression; timestamp plan lookup; stale preview rejection | Automated pass |
 | HDR input/output | HLG and PQ 10-bit detection; HDR→SDR; HLG/PQ Main10 signaling; highlight values above SDR white | Automated pass on simulator codecs |
+| SDR 10-bit (12 Dec 2026) | SDR export is HEVC Main10 with Rec.709 tags; validator rejects an 8-bit SDR file; HDR→SDR through the 10-bit composition output; preview/export match (`VideoPreviewExportMatchTests`) still within tolerance; plays in Photos and shares to common apps | Not run yet |
 | Dolby Vision | No output claim; base HDR compatibility only | Device QA required |
 | Trial | 3 photos, then 1 photo every 24 hours; 1 video every 24 hours; 10 seconds; clock set back or forward; 1.1.9 Keychain value migrates; rollback after failure/interruption; real Keychain round trip (`TrialTests`) | Automated pass |
 | Watermark | Free photo and every free video frame carry the mark in the bottom-right corner; other pixels unchanged; only free exports set the mark (`WatermarkTests`); a Pro batch photo has no mark, a free one has it (`BatchEngineTests`, Mac) | Automated pass |

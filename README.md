@@ -34,7 +34,7 @@ Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simu
 - Apple Log and Apple Log 2 clips are decoded with Apple's published curve (`AppleLog`). Only generated clips were tested; real Log footage is still open.
 - Sequential GPU-assisted export preserves presentation timestamps and every supported audio track, supports source resolution/4K and optional 1080p without upscaling, and validates the output before offering Save to Photos.
 - Export runs no depth inference. A cached device/source policy selects the analysis depth-map size. It does not change the requested resolution, frame rate or dynamic range. Optical flow is not enabled.
-- SDR is the default. HDR sources are tone mapped by Apple's compositor for SDR output. HDR export preserves HLG or PQ in HEVC Main10 with Rec.2020 signaling. No Dolby Vision output claims are made.
+- SDR is the default. HDR sources are tone mapped by Apple's compositor for SDR output. SDR export is 10-bit HEVC Main10 with Rec.709 signaling, so smooth water gradients keep their levels. HDR export preserves HLG or PQ in HEVC Main10 with Rec.2020 signaling. No Dolby Vision output claims are made.
 - The video and photo editors deliberately show SDR, including a labeled tone-mapped preview for HDR sources. Native EDR preview is unavailable.
 - HDR export is offered only after a small actual export/validation succeeds for that source on the iPhone. Simulator UI conservatively disables HDR; the automated tests exercise the real 10-bit pipeline independently.
 - Progress follows processed presentation time. Cancellation removes partial output. Backgrounding cancels the export, with a short background task reserved for cleanup.

@@ -86,10 +86,14 @@ actor VideoExporter {
             if writer.status == .writing { writer.cancelWriting() }
         }
         let colors = VideoColorPipeline.properties(hdr: hdr, pq: metadata.dynamicRange == .pq)
-        let pixelFormat = hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA
+        // Every export is written as 10-bit HEVC Main10, SDR too (12 Dec 2026). The correction stretches the water's
+        // narrow range, and at 8 bits a smooth blue gradient showed steps; 10 bits give it four times the levels.
+        let pixelFormat = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
         // Apple Log is read as decoded 10-bit signal with no colour conversion; AppleLog.decode does the rest.
+        // An HDR source exported as SDR is read at 10 bits too, so its tone-mapped gradients keep their levels.
+        // An SDR source is read as 8-bit BGRA, as before: it has no more levels to keep.
         let log = metadata.appleLog
-        let readFormat = log == nil ? pixelFormat : kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
+        let readFormat = hdr || log != nil || metadata.isHDR ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA
         let toneMappedByComposition = metadata.isHDR && !hdr && log == nil
         let output: AVAssetReaderOutput
         if toneMappedByComposition {
@@ -101,7 +105,7 @@ actor VideoExporter {
             composition.colorTransferFunction = colors[AVVideoTransferFunctionKey] as? String
             composition.colorYCbCrMatrix = colors[AVVideoYCbCrMatrixKey] as? String
             let composed = AVAssetReaderVideoCompositionOutput(videoTracks: [track], videoSettings: [
-                kCVPixelBufferPixelFormatTypeKey as String: pixelFormat,
+                kCVPixelBufferPixelFormatTypeKey as String: readFormat,
                 kCVPixelBufferIOSurfacePropertiesKey as String: [:]])
             composed.videoComposition = AVVideoComposition(configuration: composition)
             output = composed
@@ -115,7 +119,7 @@ actor VideoExporter {
         let source = reader.outputProvider(for: output)
         let videoSettings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: Int(size.width),
             AVVideoHeightKey: Int(size.height), AVVideoColorPropertiesKey: colors,
-            AVVideoCompressionPropertiesKey: VideoColorPipeline.compression(hdr: hdr, bitrate: bitrate, frameRate: outputRate)]
+            AVVideoCompressionPropertiesKey: VideoColorPipeline.compression(bitrate: bitrate, frameRate: outputRate)]
         guard writer.canApply(outputSettings: videoSettings, forMediaType: .video) else { throw UnderBlueError.unsupported }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
         input.expectsMediaDataInRealTime = false

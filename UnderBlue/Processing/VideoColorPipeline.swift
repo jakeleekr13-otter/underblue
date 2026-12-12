@@ -3,7 +3,7 @@ import CoreImage
 import VideoToolbox
 
 // Reader and writer explicitly agree on transfer function, gamut and bit depth.
-// For SDR, AVFoundation tone maps HDR while decoding, before quantizing to 8-bit.
+// For SDR, AVFoundation tone maps HDR while decoding. Every export is encoded at 10 bits (HEVC Main10), SDR included.
 enum VideoColorPipeline {
     static func properties(hdr: Bool, pq: Bool = false) -> [String: Any] {
         [AVVideoColorPrimariesKey: hdr ? AVVideoColorPrimaries_ITU_R_2020 : AVVideoColorPrimaries_ITU_R_709_2,
@@ -23,12 +23,13 @@ enum VideoColorPipeline {
                     kCVImageBufferYCbCrMatrixKey: kCVImageBufferYCbCrMatrix_ITU_R_709_2] as CFDictionary
         return CVImageBufferCreateColorSpaceFromAttachments(tags)?.takeRetainedValue() ?? CGColorSpace(name: CGColorSpace.itur_709)!
     }()
-    static func compression(hdr: Bool, bitrate: Int, frameRate: Float) -> [String: Any] {
-        var settings: [String: Any] = [AVVideoAverageBitRateKey: bitrate,
+    /// Main10 for every export, SDR included (VideoExporter, 12 Dec 2026).
+    static func compression(bitrate: Int, frameRate: Float) -> [String: Any] {
+        let settings: [String: Any] = [AVVideoAverageBitRateKey: bitrate,
             AVVideoExpectedSourceFrameRateKey: frameRate, AVVideoAllowFrameReorderingKey: false,
             kVTCompressionPropertyKey_HDRMetadataInsertionMode as String: kVTHDRMetadataInsertionMode_None,
-            kVTCompressionPropertyKey_PreserveDynamicHDRMetadata as String: false]
-        if hdr { settings[AVVideoProfileLevelKey] = kVTProfileLevel_HEVC_Main10_AutoLevel }
+            kVTCompressionPropertyKey_PreserveDynamicHDRMetadata as String: false,
+            AVVideoProfileLevelKey: kVTProfileLevel_HEVC_Main10_AutoLevel]
         return settings
     }
     static func tag(_ buffer: CVPixelBuffer, hdr: Bool, pq: Bool = false) {

@@ -34,6 +34,7 @@ actor VideoExporter {
     /// the drifting specks that colour leaves, and keeps 99.9% or more of small subjects.
     /// Off by default (Jake, 26 Oct 2026): on an iPhone 17 it made a 1080p export 70% slower and its peak memory
     /// 449 -> 1023 MB; 4K was 15% slower. It goes on when that cost is down to about +20% time and +100 MB.
+    /// Planned work (docs/Roadmap.md, row 3.4), not dead code: VideoTests turn it on, and the app does not yet.
     private let removesParticles: Bool
     private let signposter = OSSignposter(subsystem: "com.underblue.app", category: "export")
     #if DEBUG

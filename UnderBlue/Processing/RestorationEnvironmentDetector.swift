@@ -1,6 +1,10 @@
 import CoreImage
 import os
 
+// Not used by the app yet (12 Dec 2026). The per-frame session that used it was removed when per-frame inference
+// left the export (docs/VideoV2.md); the detector stays, with its tests in VideoRestorationTests, for an
+// environment reset in long clips. The file was named TemporalRestorationSession.swift until then.
+
 struct RestorationFrameSignature: Sendable, Equatable {
     let luminanceHistogram: [Float]
     let meanChroma: SIMD2<Float>

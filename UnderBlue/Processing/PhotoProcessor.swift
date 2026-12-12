@@ -32,6 +32,9 @@ actor PhotoProcessor {
     private var orbs: [URL: PhotoOrbs?] = [:]
     /// Keyed by photo so a batch can switch between photos without repeating depth analysis.
     private var prepared: [URL: Prepared] = [:]
+    /// The analysis running for a URL. A second caller waits for it instead of starting the depth model again, and a
+    /// caller's cancellation (a newer preview) no longer throws away work the next call needs. forget(_:) stops it.
+    private var preparing: [URL: (id: UUID, task: Task<Prepared, Error>)] = [:]
     /// The pickable subject groups per photo. Made on the first request, because Vision runs again for them.
     /// A photo with no subject is stored as nil, so it is not tried twice.
     private var candidates: [URL: SubjectCandidates?] = [:]
@@ -362,7 +365,7 @@ actor PhotoProcessor {
     #endif
 
     /// Drops a photo's cached analysis once it leaves the session.
-    func forget(_ url: URL) { prepared[url] = nil; candidates[url] = nil; tierMaps[url] = nil; orbs[url] = nil }
+    func forget(_ url: URL) { preparing[url]?.task.cancel(); preparing[url] = nil; prepared[url] = nil; candidates[url] = nil; tierMaps[url] = nil; orbs[url] = nil }
 
     /// The white reference trusts what sits on a subject (FilterEngine.analyze). With picked subjects it
     /// reads the picks, so a group the user cleared is not a subject there either (Jake, 24 Oct 2026).
@@ -409,6 +412,24 @@ actor PhotoProcessor {
 
     private func prepare(url: URL, source: CIImage) async throws -> Prepared {
         if let cached = prepared[url] { return cached }
+        let task: Task<Prepared, Error>
+        if let running = preparing[url] {
+            task = running.task
+        } else {
+            let id = UUID()
+            task = Task {
+                defer { if preparing[url]?.id == id { preparing[url] = nil } }
+                return try await prepareNow(url: url, source: source)
+            }
+            preparing[url] = (id, task)
+        }
+        // A cancelled caller still waits for the shared work to end; its own result is then dropped here.
+        let result = try await task.value
+        try Task.checkCancellation()
+        return result
+    }
+
+    private func prepareNow(url: URL, source: CIImage) async throws -> Prepared {
         // The mask comes first: the white reference trusts what sits on a subject (FilterEngine.analyze).
         let seen = try visionImage(url, source: source)
         let subjects = SubjectMask.estimate(seen)
@@ -459,6 +480,8 @@ actor PhotoProcessor {
             #endif
         }
         let result = Prepared(analysis: analysis, plan: restorationPlan)
+        // forget(_:) cancelled this run: the photo is gone, so nothing is kept.
+        try Task.checkCancellation()
         prepared[url] = result
         return result
     }

@@ -196,8 +196,8 @@ final class VideoTests: XCTestCase {
         while let sample = try await decoded.next() { shown += sample.sampleCount }
         XCTAssertEqual(shown, frames)
     }
-    /// The corrected clip keeps the source's capture date and place, so Photos files it by the dive.
-    func testExportKeepsCaptureDateAndLocation() async throws {
+    /// The corrected clip keeps the source's capture date, so Photos files it by the dive. Location is left out (README).
+    func testExportKeepsCaptureDateButNotLocation() async throws {
         let url = try TemporaryFiles.makeURL(extension: "mov")
         defer { TemporaryFiles.remove(url) }
         let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
@@ -238,9 +238,8 @@ final class VideoTests: XCTestCase {
         let writtenDate = AVMetadataItem.metadataItems(from: written, filteredByIdentifier: .quickTimeMetadataCreationDate).first
         let writtenPlace = AVMetadataItem.metadataItems(from: written, filteredByIdentifier: .quickTimeMetadataLocationISO6709).first
         let dateValue = try await writtenDate?.load(.stringValue)
-        let placeValue = try await writtenPlace?.load(.stringValue)
         XCTAssertEqual(dateValue, date)
-        XCTAssertEqual(placeValue, place)
+        XCTAssertNil(writtenPlace)
     }
     func testMidExportCancellationCleansPartialFile() async throws {
         let url = try fixture("trial_12seconds")

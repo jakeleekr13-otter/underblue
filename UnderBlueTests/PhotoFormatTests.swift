@@ -101,8 +101,9 @@ final class PhotoFormatTests: XCTestCase {
         for (a, b) in zip(try average(jpeg), try average(heic)) { XCTAssertEqual(a, b, accuracy: 0.01) }
     }
 
-    /// The capture time zone, the place and the camera survive the export, so Photos files the result by the original.
-    func testExportKeepsTimeZonePlaceAndCamera() async throws {
+    /// The capture time zone and the camera survive the export, so Photos files the result by the original.
+    /// Location is left out on purpose (README).
+    func testExportKeepsTimeZoneAndCameraButNotLocation() async throws {
         let source = try makeSource()
         defer { TemporaryFiles.remove(source) }
         let output = try await PhotoProcessor().export(source, settings: FilterSettings(preset: .natural))
@@ -110,8 +111,7 @@ final class PhotoFormatTests: XCTestCase {
         let info = try properties(output)
         let exif = try XCTUnwrap(info[kCGImagePropertyExifDictionary] as? [CFString: Any])
         XCTAssertEqual(exif[kCGImagePropertyExifOffsetTimeOriginal] as? String, Self.captureOffset)
-        let gps = try XCTUnwrap(info[kCGImagePropertyGPSDictionary] as? [CFString: Any])
-        XCTAssertEqual(gps[kCGImagePropertyGPSLatitude] as? Double ?? 0, Self.latitude, accuracy: 0.001)
+        XCTAssertNil(info[kCGImagePropertyGPSDictionary])
         let tiff = try XCTUnwrap(info[kCGImagePropertyTIFFDictionary] as? [CFString: Any])
         XCTAssertEqual(tiff[kCGImagePropertyTIFFMake] as? String, "UnderBlueTests")
         XCTAssertEqual(info[kCGImagePropertyOrientation] as? Int ?? 1, 1)

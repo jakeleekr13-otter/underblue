@@ -79,7 +79,7 @@ actor VideoExporter {
         defer { if !succeeded { TemporaryFiles.remove(target) } }
         let reader = try AVAssetReader(asset: asset)
         let writer = try AVAssetWriter(outputURL: target, fileType: .mov)
-        // The capture date and place go into the new file, or Photos files the clip under the export day.
+        // The capture date goes into the new file, or Photos files the clip under the export day.
         writer.metadata = await capturedMetadata(of: asset)
         defer {
             if reader.status == .reading { reader.cancelReading() }
@@ -267,13 +267,13 @@ actor VideoExporter {
                                  elapsedSeconds: Date().timeIntervalSince(startedAt), frameLoopSeconds: frameLoopSeconds)
     }
 
-    /// The source's capture date, place and camera, written as QuickTime metadata, so Photos files the corrected clip
-    /// by the dive and not by the day it was exported. Nothing else of the source's metadata is copied.
+    /// The source's capture date and camera, written as QuickTime metadata, so Photos files the corrected clip by the
+    /// dive and not by the day it was exported. Location is left out on purpose, as for photos (README); nothing else
+    /// of the source's metadata is copied.
     private func capturedMetadata(of asset: AVURLAsset) async -> [AVMetadataItem] {
         let found = ((try? await asset.load(.metadata)) ?? []) + ((try? await asset.load(.commonMetadata)) ?? [])
         let wanted: [(AVMetadataIdentifier, [AVMetadataIdentifier])] = [
             (.quickTimeMetadataCreationDate, [.quickTimeMetadataCreationDate, .commonIdentifierCreationDate]),
-            (.quickTimeMetadataLocationISO6709, [.quickTimeMetadataLocationISO6709, .commonIdentifierLocation]),
             (.quickTimeMetadataMake, [.quickTimeMetadataMake, .commonIdentifierMake]),
             (.quickTimeMetadataModel, [.quickTimeMetadataModel, .commonIdentifierModel]),
         ]

@@ -58,6 +58,7 @@ Device and source profiles select the initial analysis compute policy and retain
 - The HDR version (`PhotoHDR`) is that result times the source's ratio of HDR to tone-mapped SDR, in Rec.2020 luminance. The ratio never darkens and never exceeds the source headroom. So the colour engine never sees HDR values. The video HDR path is different: it filters the HDR frames directly.
 - Every photo output is checked before the user sees it. It must hold one image of the chosen type at full size, and HEIC must hold 10 bits. The HDR check adds two tests: an ISO gain map is present, and the file reopens with headroom above 1.
 - The simulator opens every gain-map photo with headroom 1. So HDR photo export can only be verified on an iPhone.
+- Exported photos keep the source's EXIF (capture dates with their time-zone offsets, exposure, lens) and the camera's make and model, so a corrected photo sits next to its original in Photos. Location, pixel dimensions, the EXIF colour space, maker notes and thumbnails are not copied (12 Dec 2026).
 - Saved names come from `ExportNaming`: `<source>_UnderBlue_<look>.<ext>`. Photos keeps the name through `PHAssetResourceCreationOptions.originalFilename`.
 - Live Photos are treated as still photos. This is a product decision (28 Sep 2026).
 
@@ -79,6 +80,8 @@ For HDR→SDR, AVAssetReaderVideoCompositionOutput uses an explicitly Rec.709 Ap
 For HDR, decode stays in native 10-bit YUV. HLG stays HLG; PQ stays PQ. Pixel buffers and writer settings agree on transfer function, Rec.2020 primaries/matrix and HEVC Main10. HDR dynamic metadata insertion/preservation is disabled because pixel processing changes the image. Intermediate buffers are not converted to 8-bit. Automated tests verify that encoded highlights still exceed SDR reference white, not just that the container carries HDR flags.
 
 Public Apple APIs can regenerate some Dolby Vision 8.4 metadata, but UnderBlue deliberately does not enable or advertise this. Real Dolby Vision and external camera compatibility have not been certified. When Apple's decoder accepts compatible Dolby Vision HLG/PQ base layers, the output is plain HLG/PQ, or SDR.
+
+The writer copies the source's capture date, make and model as QuickTime metadata, so Photos files a corrected clip by its capture day and not by the export day. Location is not copied, as for photos (12 Dec 2026).
 
 After export the app checks codec, dimensions, orientation, duration, audio track count, transfer/gamut, HDR bit depth, encoded sample count and native-range decodability. Unit tests separately compare variable presentation timestamps and portrait pixels against the source. A successful writer completion alone does not expose a file to the user.
 

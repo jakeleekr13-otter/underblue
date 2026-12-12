@@ -308,8 +308,8 @@ actor PhotoProcessor {
     }
 
     /// Orientation is baked into the pixels, so it is written as 1. The source's capture details are kept: EXIF
-    /// (dates with their time-zone offsets, exposure, lens), GPS, and the camera's make and model, so a corrected photo
-    /// sits next to its original in Photos and keeps its place. Left out: pixel dimensions, the EXIF colour space
+    /// (dates with their time-zone offsets, exposure, lens) and the camera's make and model, so a corrected photo sits
+    /// next to its original in Photos. Left out on purpose: location (README), pixel dimensions, the EXIF colour space
     /// (the output carries its own Display P3 profile), maker notes, thumbnails and source gain maps.
     private static func metadata(from url: URL) -> [CFString: Any] {
         var properties: [CFString: Any] = [kCGImagePropertyOrientation: 1]
@@ -322,7 +322,6 @@ actor PhotoProcessor {
             properties[kCGImagePropertyExifDictionary] = exif
         }
         if let aux = original[kCGImagePropertyExifAuxDictionary] { properties[kCGImagePropertyExifAuxDictionary] = aux }
-        if let gps = original[kCGImagePropertyGPSDictionary] { properties[kCGImagePropertyGPSDictionary] = gps }
         if let tiff = original[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
             var kept: [CFString: Any] = [kCGImagePropertyTIFFOrientation: 1]
             for key in [kCGImagePropertyTIFFMake, kCGImagePropertyTIFFModel, kCGImagePropertyTIFFDateTime,

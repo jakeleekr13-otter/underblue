@@ -396,6 +396,7 @@ final class MacModel {
             memoryShortage = nil
             var trialCounts: [ImportedMedia.Kind: Int]?
             if !isProOrDemo {
+                trial.retryIfUnavailable()
                 let counts = Dictionary(grouping: pending, by: \.kind).mapValues(\.count)
                 if let (kind, _) = counts.first(where: { $0.value > trial.allowance($0.key) }) {
                     paywallReason = trial.allowance(kind) == 0

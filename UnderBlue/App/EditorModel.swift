@@ -291,6 +291,7 @@ final class EditorModel {
         if saveNeedsModel { modelNotReadyForSave = true; PreciseModelLoader.shared.start(); return }
         await purchases.refreshEntitlement()
         if !purchases.isPro {
+            trial.retryIfUnavailable()
             guard trial.available else { report(UnderBlueError.trialUnavailable); return }
             guard trial.canExport(media.kind) else { proReason = trial.waitReason(media.kind); showPro = true; return }
         }

@@ -157,6 +157,7 @@ final class BatchModel: Identifiable {
             }
             await purchases.refreshEntitlement()
             let free = !purchases.isPro
+            if free { trial.retryIfUnavailable() }
             let targets = items.indices.filter { items[$0].analysis != nil && items[$0].state != .saved }
             if free, targets.count > trial.allowance(.photo) {
                 proReason = trial.waitReason(.photo); showPro = true; return
@@ -190,6 +191,7 @@ final class BatchModel: Identifiable {
                     try await PhotoLibrarySaver().save(output, kind: .photo, fileName: name)
                     items[index].state = .saved
                     savedCount += 1
+                    if free { do { try trial.use(.photo) } catch { await record(error, operation: .save) } }
                 } catch is CancellationError { break } catch {
                     items[index].state = .saveFailed; failed += 1
                     await record(error, operation: .save)
@@ -198,8 +200,8 @@ final class BatchModel: Identifiable {
                 }
             }
             if free {
-                do { if savedCount > 0 { try trial.commit([.photo: savedCount]) } else { try trial.rollback() } }
-                catch { await record(error, operation: .save) }
+                // Each saved photo was used as it was saved (TrialStore.use); this frees the unsaved rest.
+                do { try trial.rollback() } catch { await record(error, operation: .save) }
             }
             ReviewPrompt().recordSaves(savedCount)
             offersReview = !targets.isEmpty && savedCount == targets.count && interruption == nil

@@ -101,30 +101,73 @@ protocol TrialPersistence {
 struct KeychainTrialPersistence: TrialPersistence {
     let service: String
     init(service: String = "com.underblue.trial.v1") { self.service = service }
-    private var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-         kSecAttrAccount as String: "local-trial", kSecAttrSynchronizable as String: false]
+    /// On the Mac the item lives in the data protection keychain, as on iOS. The legacy file keychain ties an item to
+    /// the app's code signature and can ask the user for their password after an update. A Mac item from 1.0.3 or
+    /// earlier is moved over on the first read. Without the entitlement it needs (errSecMissingEntitlement), the
+    /// legacy keychain stays in use, so the trial keeps working. 12 Dec 2026, not run on a Mac yet.
+    private func query(dataProtection: Bool) -> [String: Any] {
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: "local-trial", kSecAttrSynchronizable as String: false]
+        #if os(macOS)
+        if dataProtection { q[kSecUseDataProtectionKeychain as String] = true }
+        #endif
+        return q
     }
-    func read() throws -> TrialState {
-        var q = query
+    private var usesDataProtection: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
+    }
+    private func copy(dataProtection: Bool) -> (OSStatus, Data?) {
+        var q = query(dataProtection: dataProtection)
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(q as CFDictionary, &result)
+        return (status, result as? Data)
+    }
+    private func decode(_ status: OSStatus, _ data: Data?) throws -> TrialState {
         if status == errSecItemNotFound { return TrialState() }
-        guard status == errSecSuccess, let data = result as? Data,
-              let state = try? JSONDecoder().decode(TrialState.self, from: data) else { throw UnderBlueError.trialUnavailable }
+        guard status == errSecSuccess, let data, let state = try? JSONDecoder().decode(TrialState.self, from: data) else {
+            throw UnderBlueError.trialUnavailable
+        }
+        return state
+    }
+    func read() throws -> TrialState {
+        guard usesDataProtection else { let (status, data) = copy(dataProtection: false); return try decode(status, data) }
+        let (status, data) = copy(dataProtection: true)
+        if status == errSecMissingEntitlement { let (legacy, old) = copy(dataProtection: false); return try decode(legacy, old) }
+        guard status == errSecItemNotFound else { return try decode(status, data) }
+        // Nothing in the data protection keychain yet: move a legacy item over, if there is one.
+        let (legacy, old) = copy(dataProtection: false)
+        let state = try decode(legacy, old)
+        if legacy == errSecSuccess, (try? store(state, dataProtection: true)) != nil {
+            SecItemDelete(query(dataProtection: false) as CFDictionary)
+        }
         return state
     }
     func write(_ state: TrialState) throws {
+        do {
+            try store(state, dataProtection: usesDataProtection)
+        } catch KeychainWriteError.missingEntitlement {
+            try store(state, dataProtection: false)
+        }
+    }
+    private enum KeychainWriteError: Error { case missingEntitlement }
+    private func store(_ state: TrialState, dataProtection: Bool) throws {
         let data = try JSONEncoder().encode(state)
         let attributes: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
-        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        let base = query(dataProtection: dataProtection)
+        var status = SecItemUpdate(base as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
-            var q = query
+            var q = base
             attributes.forEach { q[$0.key] = $0.value }
-            guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else { throw UnderBlueError.trialUnavailable }
-        } else if status != errSecSuccess { throw UnderBlueError.trialUnavailable }
+            status = SecItemAdd(q as CFDictionary, nil)
+        }
+        if status == errSecMissingEntitlement, dataProtection { throw KeychainWriteError.missingEntitlement }
+        guard status == errSecSuccess else { throw UnderBlueError.trialUnavailable }
     }
 }
 
@@ -155,6 +198,10 @@ final class TrialStore {
             Task { await diagnostics?.record(failure, operation: .trial) }
         }
     }
+    /// Reads the Keychain again when the last read failed (for example before the first unlock after a restart), so
+    /// the trial does not stay unavailable until the app is relaunched. Does nothing while the trial reads fine, so a
+    /// reservation in progress is never cleared.
+    func retryIfUnavailable() { if !available { reload() } }
     var welcomePhotosLeft: Int { TrialPolicy.welcomePhotosLeft(state) }
     /// When the next free export of this kind is allowed. Nil: allowed now (or the trial can't be read).
     func nextFree(_ kind: ImportedMedia.Kind) -> Date? { TrialPolicy.nextFree(kind, state: state, now: now()) }
@@ -200,6 +247,21 @@ final class TrialStore {
         }
         if saved[.video, default: 0] > 0 { next.lastVideo = now() }
         next.pending = nil
+        try persistence.write(next); state = next
+    }
+    /// Uses one reserved free export as soon as it is saved. A batch run calls it per photo, so a run that the system
+    /// ends partway (a crash, memory) still counts the photos already in the library; at the next launch only the
+    /// unsaved rest is refunded. The rest stays reserved until commit or rollback.
+    func use(_ kind: ImportedMedia.Kind) throws {
+        var reserved = TrialPolicy.pendingCounts(state.pending)
+        guard let left = reserved[kind], left > 0 else { throw UnderBlueError.trialUnavailable }
+        reserved[kind] = left - 1
+        var next = state
+        if kind == .photo {
+            next.welcomePhotosUsed += min(1, TrialPolicy.welcomePhotosLeft(next))
+            next.lastPhoto = now()
+        } else { next.lastVideo = now() }
+        next.pending = TrialPolicy.pendingValue(reserved)
         try persistence.write(next); state = next
     }
     func rollback() throws {

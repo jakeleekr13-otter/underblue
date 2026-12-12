@@ -386,6 +386,11 @@ The complete English and Korean descriptions, promotional text, keywords and rev
     - `/ko/guides/`, `/ja/guides/`, `/zh-hans/guides/`, `/zh-hant/guides/`, `/es/guides/`
     - `/guides/batch-underwater-photos-mac/`, `/ko/guides/fix-blue-green-underwater-photos/`, `/ja/guides/fix-blue-green-underwater-photos/`
   - The 11th request hit the daily quota. Not requested yet: `/es/guides/fix-blue-green-underwater-photos/`, `/ko/guides/batch-underwater-photos-mac/`, and the other new guide URLs.
+- 12 Dec 2026, landing SEO (`underblue-support` 0be53ac, `underblue-site` bbb29e0; Jake asked to do it and deploy):
+  - The landing H1 and meta description no longer come from the store subtitle and promo text. Each language has a site-only, keyword-first `h1` and `desc` in `UI` in `build_landing.py`. The promo text stays the lead paragraph. The store copy is unchanged.
+  - Korean comparison guide title and H1: "수중 사진 보정 앱 추천·비교 (2026)".
+  - Proposed store copy (Korean and US names, subtitles, keywords) is in `AppStoreMetadata.md`, "Proposed store copy". Not entered in App Store Connect.
+  - Indexing requests for the changed landing roots and the Korean comparison guide are still to do in Search Console.
 - Bing Webmaster Tools:
   - Both `https://jakeleekr13-otter.github.io/underblue-support/` and `https://jakeleekr13-otter.github.io/` are added as sites.
   - Neither site has `BingSiteAuth.xml` or a `msvalidate.01` meta tag. How they were verified is not recorded.

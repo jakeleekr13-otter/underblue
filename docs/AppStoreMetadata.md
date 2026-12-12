@@ -186,6 +186,23 @@ UnderBlue está pensada para los recuerdos del buceo recreativo. No es una herra
 
 **Spanish (Spain):** buceo,submarinismo,snorkel,fotosub,submarino,fotos,vídeo,arrecife,coral,corregir,filtro,restaurar (98 bytes)
 
+## Proposed store copy (12 Dec 2026, not live)
+
+Claude, 12 Dec 2026, for search ranking. Not entered in App Store Connect. Jake decides and enters it; then move the lines into "Positioning" and "Keywords" above.
+
+Seen on 12 Dec 2026: the Korean storefront (apps.apple.com/kr) shows the English name "UnderBlue - Underwater photo" and the English subtitle "Underwater colour, restored", with the Korean description. The Japanese, Spanish and Traditional Chinese storefronts show localized names and subtitles. So the Korean name and subtitle fields are probably still English in App Store Connect, though the Korean subtitle above is "수중 촬영의 색을 되찾다".
+
+Competitor names seen on 12 Dec 2026: AquaColorFix "Underwater Color Correction" (subtitle, 4.8 from 1K ratings in the US), DiveColor "Fix Dive Photos & Videos Color", ScubAI "Dive Camera & Color Correction", DeepColors (Korea) "수중 사진 보정 다이빙 영상 색보정".
+
+- **Proposed Korean name:** UnderBlue - 수중 사진·영상 색보정 (24 characters)
+- **Proposed Korean subtitle:** 파랗게 나온 다이빙 사진 색 복원 (18 characters)
+- **Proposed Korean keywords:** 스쿠버,스노클링,프리다이빙,필터,바다,산호,색감,수중촬영,동영상,보정앱 (99 bytes). Words already in the name and subtitle (수중, 사진, 영상, 색보정, 다이빙, 복원) are left out, because the store already indexes them.
+- **Proposed English (U.S.) name:** UnderBlue - Underwater Color (28 characters). US searches spell "color".
+- **Proposed English (U.S.) subtitle:** Fix blue dive photos & videos (29 characters)
+- **Proposed English (U.S.) keywords:** scuba,snorkel,diving,correction,editor,filter,restore,reef,coral,ocean,green,red,marine,sea,4k,hdr (98 bytes). Words in the name and subtitle (underwater, color, photo, video, dive, fix, blue) are left out.
+- **Proposed Mac subtitle:** Batch underwater color fix (26 characters; only the spelling changes)
+- Marketing, support and privacy URLs still point to the github.io copy. With the next version, they can point to https://underblue.enheart.me (same paths).
+
 ## What's New (1.1.19)
 
 The general note, as in 1.1.18. The changes are listed in `AppStoreRelease.md`. Entered with `scripts/asc_store_text.py --platform ios`.

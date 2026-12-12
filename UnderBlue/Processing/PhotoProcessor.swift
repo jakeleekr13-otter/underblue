@@ -40,14 +40,20 @@ actor PhotoProcessor {
     private var candidates: [URL: SubjectCandidates?] = [:]
     /// Tier maps per photo, nil when a photo has none. Made once: they do not follow the preset.
     private var tierMaps: [URL: SubjectTiers?] = [:]
-    /// The last preview before the LUT look and the turn, rendered into a buffer: one original, one corrected.
+    /// Recent previews before the LUT look and the turn, rendered into buffers, newest first.
     /// Both steps come last in preview(), so a pad drag or a turn only redoes them, not the whole correction.
+    /// More than one is kept because the batch screen renders its 400 px thumbnails and a 1600 px detail through
+    /// one processor: with a single slot each pushed the other out and every thumbnail refresh rendered again.
     /// `orbs` is the Labs orb switch, read at render time; the base must follow it. A precise model that arrives
     /// changes Auto's lift without changing the key, so the editor calls `invalidatePreview()` then.
     private struct PreviewBaseKey: Equatable {
-        let url: URL; let settings: FilterSettings; let maxPixel: CGFloat; let subjects: SubjectChoice; let orbs: Bool
+        let url: URL; let original: Bool; let settings: FilterSettings; let maxPixel: CGFloat; let subjects: SubjectChoice
+        let orbs: Bool
     }
-    private var previewBases: [Bool: (key: PreviewBaseKey, image: CIImage)] = [:]
+    private var previewBases: [(key: PreviewBaseKey, image: CIImage)] = []
+    /// The kept bases hold at most this many pixels in all: two 3200 px previews (an original and a corrected one,
+    /// about 110 MB at 8 bytes per pixel), the most the single slots held before.
+    private static let previewBasePixels: CGFloat = 2 * 3200 * 2134
     private var recordedRenderFallback = false
     private var recordedKernelFallback = false
     #if DEBUG
@@ -61,10 +67,10 @@ actor PhotoProcessor {
     }
 
     /// Frees Core Image's cached data for this processor (CIContext.clearCaches).
-    func clearCaches() { engine.context.clearCaches(); previewBases = [:] }
+    func clearCaches() { engine.context.clearCaches(); previewBases = [] }
     /// Drops the cached preview bases, so the next preview renders again. For a change the key cannot see:
     /// the precise model arriving (Auto's lift), or the Labs orb switch.
-    func invalidatePreview() { previewBases = [:] }
+    func invalidatePreview() { previewBases = [] }
 
     func open(_ url: URL) throws -> CIImage {
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true { return try openRAW(url) }
@@ -218,11 +224,12 @@ actor PhotoProcessor {
         try Task.checkCancellation()
         var plain = settings
         plain.look = .zero
-        let key = PreviewBaseKey(url: url, settings: original ? FilterSettings() : plain, maxPixel: maxPixel,
+        let key = PreviewBaseKey(url: url, original: original, settings: original ? FilterSettings() : plain, maxPixel: maxPixel,
                                  subjects: original ? .off : subjects, orbs: !original && PhotoOrbs.isEnabled())
         let base: CIImage
-        if let hit = previewBases[original], hit.key == key {
-            base = hit.image
+        if let index = previewBases.firstIndex(where: { $0.key == key }) {
+            base = previewBases.remove(at: index).image
+            previewBases.insert((key, base), at: 0)
         } else {
             let source = engine.sdr(try open(url))
             let plan = original ? nil : try await plan(for: url, source: source, subjects: subjects)
@@ -232,11 +239,22 @@ actor PhotoProcessor {
                                                     settings: chosen, plan: plan)
             try Task.checkCancellation()
             base = engine.materializedIfLarge(made, above: 0)
-            previewBases[original] = (key, base)
+            keepPreviewBase(key, base)
         }
         let result = rotation.apply(original ? base : LookTable.applied(to: base, settings: settings))
         guard let rendered = engine.context.createCGImage(result, from: result.extent, format: .RGBA8, colorSpace: FilterEngine.photoSpace) else { throw UnderBlueError.unreadable }
         return rendered
+    }
+    /// Newest first. Bases of the same photo, side and size with other settings are replaced, so a slider drag does not
+    /// fill the cache; older entries go once the pixel budget is spent.
+    private func keepPreviewBase(_ key: PreviewBaseKey, _ image: CIImage) {
+        previewBases.removeAll { $0.key.url == key.url && $0.key.original == key.original && $0.key.maxPixel == key.maxPixel }
+        previewBases.insert((key, image), at: 0)
+        var pixels: CGFloat = 0
+        previewBases = previewBases.enumerated().filter { index, entry in
+            pixels += entry.image.extent.width * entry.image.extent.height
+            return index == 0 || pixels <= Self.previewBasePixels
+        }.map(\.element)
     }
     /// Headroom above SDR white. Above 1, the photo can export as HDR. RAW opens as SDR.
     func headroom(_ url: URL) throws -> Float { try open(url).contentHeadroom }

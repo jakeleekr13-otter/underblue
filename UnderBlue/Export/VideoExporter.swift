@@ -25,6 +25,8 @@ final class ExportPause: Sendable {
 }
 
 actor VideoExporter {
+    /// How long an export waits at critical heat before it stops (12 Dec 2026, not measured).
+    static let thermalWaitSeconds = 60
     private let restorationEngine = RestorationEngine()
     private let diagnostics: DiagnosticRecorder?
     /// Marine snow removal (ParticleFilter) before colour. SDR only: HDR was never measured. Off with the Original
@@ -195,7 +197,16 @@ actor VideoExporter {
             // in the background; after iOS suspended the app it had failed with -11847. While a 4K export waits, the
             // free memory comes back from 2132 to about 3200 MB within 5 s; clearCaches made no difference (31 Oct 2026).
             while pause?.isPaused == true { try await Task.sleep(for: .milliseconds(50)) }
-            if frames % 30 == 0, ProcessInfo.processInfo.thermalState == .critical { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
+            // Critical heat mid-export: wait for the phone to cool, up to a minute, instead of throwing away the frames
+            // already written. A new export is still refused at critical (above). Not measured on a device.
+            if frames % 30 == 0 {
+                var cooled = 0
+                while ProcessInfo.processInfo.thermalState == .critical {
+                    guard cooled < Self.thermalWaitSeconds else { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
+                    try await Task.sleep(for: .seconds(1))
+                    cooled += 1
+                }
+            }
             guard writer.status == .writing, reader.status != .failed else { throw writer.error ?? reader.error ?? UnderBlueError.exportFailed }
             // Read until a frame is ready: up to 4 at the start, while the filter fills its look-ahead.
             // The end of the source flushes the filter.

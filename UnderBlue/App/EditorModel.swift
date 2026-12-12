@@ -516,6 +516,8 @@ final class EditorModel {
         saveWithoutEmphasis = false
         guard media.kind == .photo, subjectPickerEnabled, !loading else { return }
         if subjects.status == .waitingForModel { await chooseSemiAutoSubjects() }
+        // The cached preview was made without the lift and its key does not show the model, so render again.
+        await photos.invalidatePreview()
         await refreshPreview()
     }
     func chooseAutoSubjects() { subjects.useAuto() }

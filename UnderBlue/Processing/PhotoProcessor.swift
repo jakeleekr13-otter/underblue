@@ -39,7 +39,11 @@ actor PhotoProcessor {
     private var tierMaps: [URL: SubjectTiers?] = [:]
     /// The last preview before the LUT look and the turn, rendered into a buffer: one original, one corrected.
     /// Both steps come last in preview(), so a pad drag or a turn only redoes them, not the whole correction.
-    private struct PreviewBaseKey: Equatable { let url: URL; let settings: FilterSettings; let maxPixel: CGFloat; let subjects: SubjectChoice }
+    /// `orbs` is the Labs orb switch, read at render time; the base must follow it. A precise model that arrives
+    /// changes Auto's lift without changing the key, so the editor calls `invalidatePreview()` then.
+    private struct PreviewBaseKey: Equatable {
+        let url: URL; let settings: FilterSettings; let maxPixel: CGFloat; let subjects: SubjectChoice; let orbs: Bool
+    }
     private var previewBases: [Bool: (key: PreviewBaseKey, image: CIImage)] = [:]
     private var recordedRenderFallback = false
     private var recordedKernelFallback = false
@@ -55,6 +59,9 @@ actor PhotoProcessor {
 
     /// Frees Core Image's cached data for this processor (CIContext.clearCaches).
     func clearCaches() { engine.context.clearCaches(); previewBases = [:] }
+    /// Drops the cached preview bases, so the next preview renders again. For a change the key cannot see:
+    /// the precise model arriving (Auto's lift), or the Labs orb switch.
+    func invalidatePreview() { previewBases = [:] }
 
     func open(_ url: URL) throws -> CIImage {
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true { return try openRAW(url) }
@@ -207,7 +214,8 @@ actor PhotoProcessor {
         try Task.checkCancellation()
         var plain = settings
         plain.look = .zero
-        let key = PreviewBaseKey(url: url, settings: original ? FilterSettings() : plain, maxPixel: maxPixel, subjects: original ? .off : subjects)
+        let key = PreviewBaseKey(url: url, settings: original ? FilterSettings() : plain, maxPixel: maxPixel,
+                                 subjects: original ? .off : subjects, orbs: !original && PhotoOrbs.isEnabled())
         let base: CIImage
         if let hit = previewBases[original], hit.key == key {
             base = hit.image

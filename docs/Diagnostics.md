@@ -14,7 +14,7 @@ The current implementation follows Apple's native diagnostics path without addin
 - TestFlight/App Store crash reports remain available through Xcode Organizer when the user shares diagnostics with Apple. Release archives and dSYMs must be retained for symbolication.
 - TestFlight crash reports are shared automatically with the developer. App Store crash availability depends on the customer's analytics-sharing setting. These reports are reviewed in Xcode Organizer rather than delivered as UnderBlue support email.
 - The in-app diagnostic JSON is never sent automatically. The user explicitly chooses Mail or another destination from the system share sheet.
-- `OSSignposter` measures video exports. The exporter cancels on critical thermal state or memory pressure and removes partial output.
+- `OSSignposter` measures video exports. The exporter refuses to start at critical thermal state, waits up to 60 s for a running export to cool, and cancels on memory pressure or when the wait runs out, removing partial output.
 
 This is aligned with Apple's guidance to use Unified Logging with privacy controls, signposts for important intervals, MetricKit for on-device performance/diagnostic reports, and Xcode Organizer for symbolicated crash reports. The local report is an optional support aid; it does not replace Organizer crash reports or Instruments profiling.
 
@@ -28,7 +28,7 @@ This is aligned with Apple's guidance to use Unified Logging with privacy contro
 | Low storage | Ask the user to free space | Check before import and export; remove incomplete files |
 | Photos permission denied | Explain how to enable add-only access | Keep the validated export so saving can be retried |
 | Memory warning | Explain that memory is low | Cancel an active export and clean the partial file |
-| Critical thermal state | Ask the user to let the iPhone cool | Refuse a new export or cancel at the next bounded frame checkpoint |
+| Critical thermal state | Ask the user to let the iPhone cool | Refuse a new export. A running export pauses at the next frame checkpoint until the state drops, and stops after 60 s (12 Dec 2026, not measured) |
 | Playback failure | Show one actionable alert and a Retry Preview control | Pause repeated preview rendering; aggregate repeated diagnostics |
 | Purchase cancellation | No error alert | Never unlock Pro and never retry automatically |
 | Pending purchase | Explain that approval is pending | Transaction updates unlock Pro only after verification |

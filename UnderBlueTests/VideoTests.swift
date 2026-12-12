@@ -196,6 +196,51 @@ final class VideoTests: XCTestCase {
         while let sample = try await decoded.next() { shown += sample.sampleCount }
         XCTAssertEqual(shown, frames)
     }
+    /// The corrected clip keeps the source's capture date, so Photos files it by the dive. Location is left out (README).
+    func testExportKeepsCaptureDateButNotLocation() async throws {
+        let url = try TemporaryFiles.makeURL(extension: "mov")
+        defer { TemporaryFiles.remove(url) }
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        func text(_ identifier: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {
+            let item = AVMutableMetadataItem()
+            item.identifier = identifier
+            item.value = value as NSString
+            item.dataType = kCMMetadataBaseDataType_UTF8 as String
+            return item
+        }
+        let date = "2025-05-04T09:10:11+0800", place = "+11.9500+121.9200/"
+        writer.metadata = [text(.quickTimeMetadataCreationDate, date), text(.quickTimeMetadataLocationISO6709, place)]
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoWidthKey: 320, AVVideoHeightKey: 180])
+        let receiver = writer.inputPixelBufferReceiver(for: input, pixelBufferAttributes: try XCTUnwrap(CVPixelBufferCreationAttributes(
+            CVPixelBufferAttributes(rawAttributes: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+                                                    kCVPixelBufferWidthKey as String: 320, kCVPixelBufferHeightKey as String: 180]))))
+        try writer.start()
+        writer.startSession(atSourceTime: .zero)
+        for index in 0..<30 {
+            let frame = try XCTUnwrap(receiver.pixelBufferPool).makeMutablePixelBuffer()
+            frame.withUnsafeBuffer { buffer in
+                CVPixelBufferLockBaseAddress(buffer, [])
+                memset(CVPixelBufferGetBaseAddress(buffer), Int32(60 + index), CVPixelBufferGetDataSize(buffer))
+                CVPixelBufferUnlockBaseAddress(buffer, [])
+            }
+            try await receiver.append(CVReadOnlyPixelBuffer(frame), with: CMTime(value: CMTimeValue(index), timescale: 30))
+        }
+        receiver.finish()
+        writer.endSession(atSourceTime: CMTime(value: 30, timescale: 30))
+        await writer.finishWriting()
+        XCTAssertEqual(writer.status, .completed)
+
+        let metadata = try await MediaInspector().inspect(url)
+        let result = try await VideoExporter().export(url: url, metadata: metadata, settings: .init(preset: .natural), options: .init()) { _ in }
+        defer { TemporaryFiles.remove(result.url) }
+        let written = try await AVURLAsset(url: result.url).load(.metadata)
+        let writtenDate = AVMetadataItem.metadataItems(from: written, filteredByIdentifier: .quickTimeMetadataCreationDate).first
+        let writtenPlace = AVMetadataItem.metadataItems(from: written, filteredByIdentifier: .quickTimeMetadataLocationISO6709).first
+        let dateValue = try await writtenDate?.load(.stringValue)
+        XCTAssertEqual(dateValue, date)
+        XCTAssertNil(writtenPlace)
+    }
     func testMidExportCancellationCleansPartialFile() async throws {
         let url = try fixture("trial_12seconds")
         let metadata = try await MediaInspector().inspect(url)

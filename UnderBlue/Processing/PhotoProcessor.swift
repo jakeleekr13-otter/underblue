@@ -32,15 +32,28 @@ actor PhotoProcessor {
     private var orbs: [URL: PhotoOrbs?] = [:]
     /// Keyed by photo so a batch can switch between photos without repeating depth analysis.
     private var prepared: [URL: Prepared] = [:]
+    /// The analysis running for a URL. A second caller waits for it instead of starting the depth model again, and a
+    /// caller's cancellation (a newer preview) no longer throws away work the next call needs. forget(_:) stops it.
+    private var preparing: [URL: (id: UUID, task: Task<Prepared, Error>)] = [:]
     /// The pickable subject groups per photo. Made on the first request, because Vision runs again for them.
     /// A photo with no subject is stored as nil, so it is not tried twice.
     private var candidates: [URL: SubjectCandidates?] = [:]
     /// Tier maps per photo, nil when a photo has none. Made once: they do not follow the preset.
     private var tierMaps: [URL: SubjectTiers?] = [:]
-    /// The last preview before the LUT look and the turn, rendered into a buffer: one original, one corrected.
+    /// Recent previews before the LUT look and the turn, rendered into buffers, newest first.
     /// Both steps come last in preview(), so a pad drag or a turn only redoes them, not the whole correction.
-    private struct PreviewBaseKey: Equatable { let url: URL; let settings: FilterSettings; let maxPixel: CGFloat; let subjects: SubjectChoice }
-    private var previewBases: [Bool: (key: PreviewBaseKey, image: CIImage)] = [:]
+    /// More than one is kept because the batch screen renders its 400 px thumbnails and a 1600 px detail through
+    /// one processor: with a single slot each pushed the other out and every thumbnail refresh rendered again.
+    /// `orbs` is the Labs orb switch, read at render time; the base must follow it. A precise model that arrives
+    /// changes Auto's lift without changing the key, so the editor calls `invalidatePreview()` then.
+    private struct PreviewBaseKey: Equatable {
+        let url: URL; let original: Bool; let settings: FilterSettings; let maxPixel: CGFloat; let subjects: SubjectChoice
+        let orbs: Bool
+    }
+    private var previewBases: [(key: PreviewBaseKey, image: CIImage)] = []
+    /// The kept bases hold at most this many pixels in all: two 3200 px previews (an original and a corrected one,
+    /// about 110 MB at 8 bytes per pixel), the most the single slots held before.
+    private static let previewBasePixels: CGFloat = 2 * 3200 * 2134
     private var recordedRenderFallback = false
     private var recordedKernelFallback = false
     #if DEBUG
@@ -54,7 +67,10 @@ actor PhotoProcessor {
     }
 
     /// Frees Core Image's cached data for this processor (CIContext.clearCaches).
-    func clearCaches() { engine.context.clearCaches(); previewBases = [:] }
+    func clearCaches() { engine.context.clearCaches(); previewBases = [] }
+    /// Drops the cached preview bases, so the next preview renders again. For a change the key cannot see:
+    /// the precise model arriving (Auto's lift), or the Labs orb switch.
+    func invalidatePreview() { previewBases = [] }
 
     func open(_ url: URL) throws -> CIImage {
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true { return try openRAW(url) }
@@ -159,7 +175,8 @@ actor PhotoProcessor {
         let height = Int((source.extent.height / long * CGFloat(SubjectCandidates.drawingSide)).rounded())
         guard width > 1, height > 1 else { return nil }
         let small = source.transformed(by: CGAffineTransform(scaleX: CGFloat(width) / source.extent.width,
-                                                             y: CGFloat(height) / source.extent.height))
+                                                             y: CGFloat(height) / source.extent.height),
+                                       highQualityDownsample: true)
         let current = restorationEngine.corrections(settings: settings, plan: plan).current
         guard let share = engine.waterShare(small, correction: current),
               let transmission = restorationEngine.contrastTransmission(small, plan: plan) else { return nil }
@@ -207,10 +224,12 @@ actor PhotoProcessor {
         try Task.checkCancellation()
         var plain = settings
         plain.look = .zero
-        let key = PreviewBaseKey(url: url, settings: original ? FilterSettings() : plain, maxPixel: maxPixel, subjects: original ? .off : subjects)
+        let key = PreviewBaseKey(url: url, original: original, settings: original ? FilterSettings() : plain, maxPixel: maxPixel,
+                                 subjects: original ? .off : subjects, orbs: !original && PhotoOrbs.isEnabled())
         let base: CIImage
-        if let hit = previewBases[original], hit.key == key {
-            base = hit.image
+        if let index = previewBases.firstIndex(where: { $0.key == key }) {
+            base = previewBases.remove(at: index).image
+            previewBases.insert((key, base), at: 0)
         } else {
             let source = engine.sdr(try open(url))
             let plan = original ? nil : try await plan(for: url, source: source, subjects: subjects)
@@ -220,11 +239,22 @@ actor PhotoProcessor {
                                                     settings: chosen, plan: plan)
             try Task.checkCancellation()
             base = engine.materializedIfLarge(made, above: 0)
-            previewBases[original] = (key, base)
+            keepPreviewBase(key, base)
         }
         let result = rotation.apply(original ? base : LookTable.applied(to: base, settings: settings))
         guard let rendered = engine.context.createCGImage(result, from: result.extent, format: .RGBA8, colorSpace: FilterEngine.photoSpace) else { throw UnderBlueError.unreadable }
         return rendered
+    }
+    /// Newest first. Bases of the same photo, side and size with other settings are replaced, so a slider drag does not
+    /// fill the cache; older entries go once the pixel budget is spent.
+    private func keepPreviewBase(_ key: PreviewBaseKey, _ image: CIImage) {
+        previewBases.removeAll { $0.key.url == key.url && $0.key.original == key.original && $0.key.maxPixel == key.maxPixel }
+        previewBases.insert((key, image), at: 0)
+        var pixels: CGFloat = 0
+        previewBases = previewBases.enumerated().filter { index, entry in
+            pixels += entry.image.extent.width * entry.image.extent.height
+            return index == 0 || pixels <= Self.previewBasePixels
+        }.map(\.element)
     }
     /// Headroom above SDR white. Above 1, the photo can export as HDR. RAW opens as SDR.
     func headroom(_ url: URL) throws -> Float { try open(url).contentHeadroom }
@@ -254,6 +284,10 @@ actor PhotoProcessor {
         if pixels > FilterEngine.materializeAbove {
             let needed = UInt64(pixels) * Self.largeExportBytesPerPixel
             for _ in 0..<30 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
+            // Far short after the wait (a 100 MP photo needs about 5.6 GB): the render would only get the app ended
+            // for memory, with no message. Say so instead. A small shortfall still goes ahead, as before, because
+            // the 56 bytes per pixel is a measured peak with headroom.
+            if VideoExporter.availableMemoryBytes() < needed / 2 { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
         }
         defer { if pixels > FilterEngine.materializeAbove { engine.context.clearCaches() } }
         return try autoreleasepool {
@@ -307,16 +341,26 @@ actor PhotoProcessor {
         else { throw UnderBlueError.invalidOutput }
     }
 
-    /// Orientation is baked into the pixels. Only the capture dates are kept: no stale thumbnails,
-    /// dimensions or source gain maps.
+    /// Orientation is baked into the pixels, so it is written as 1. The source's capture details are kept: EXIF
+    /// (dates with their time-zone offsets, exposure, lens) and the camera's make and model, so a corrected photo sits
+    /// next to its original in Photos. Left out on purpose: location (README), pixel dimensions, the EXIF colour space
+    /// (the output carries its own Display P3 profile), maker notes, thumbnails and source gain maps.
     private static func metadata(from url: URL) -> [CFString: Any] {
         var properties: [CFString: Any] = [kCGImagePropertyOrientation: 1]
-        if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-           let original = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
-           let exif = original[kCGImagePropertyExifDictionary] as? [CFString: Any] {
-            var dates: [CFString: Any] = [:]
-            for key in [kCGImagePropertyExifDateTimeOriginal, kCGImagePropertyExifDateTimeDigitized] { dates[key] = exif[key] }
-            properties[kCGImagePropertyExifDictionary] = dates
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let original = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] else { return properties }
+        if var exif = original[kCGImagePropertyExifDictionary] as? [CFString: Any] {
+            for key in [kCGImagePropertyExifPixelXDimension, kCGImagePropertyExifPixelYDimension, kCGImagePropertyExifColorSpace] {
+                exif[key] = nil
+            }
+            properties[kCGImagePropertyExifDictionary] = exif
+        }
+        if let aux = original[kCGImagePropertyExifAuxDictionary] { properties[kCGImagePropertyExifAuxDictionary] = aux }
+        if let tiff = original[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
+            var kept: [CFString: Any] = [kCGImagePropertyTIFFOrientation: 1]
+            for key in [kCGImagePropertyTIFFMake, kCGImagePropertyTIFFModel, kCGImagePropertyTIFFDateTime,
+                        kCGImagePropertyTIFFArtist, kCGImagePropertyTIFFCopyright] { kept[key] = tiff[key] }
+            properties[kCGImagePropertyTIFFDictionary] = kept
         }
         return properties
     }
@@ -340,7 +384,7 @@ actor PhotoProcessor {
     #endif
 
     /// Drops a photo's cached analysis once it leaves the session.
-    func forget(_ url: URL) { prepared[url] = nil; candidates[url] = nil; tierMaps[url] = nil; orbs[url] = nil }
+    func forget(_ url: URL) { preparing[url]?.task.cancel(); preparing[url] = nil; prepared[url] = nil; candidates[url] = nil; tierMaps[url] = nil; orbs[url] = nil }
 
     /// The white reference trusts what sits on a subject (FilterEngine.analyze). With picked subjects it
     /// reads the picks, so a group the user cleared is not a subject there either (Jake, 24 Oct 2026).
@@ -387,6 +431,24 @@ actor PhotoProcessor {
 
     private func prepare(url: URL, source: CIImage) async throws -> Prepared {
         if let cached = prepared[url] { return cached }
+        let task: Task<Prepared, Error>
+        if let running = preparing[url] {
+            task = running.task
+        } else {
+            let id = UUID()
+            task = Task {
+                defer { if preparing[url]?.id == id { preparing[url] = nil } }
+                return try await prepareNow(url: url, source: source)
+            }
+            preparing[url] = (id, task)
+        }
+        // A cancelled caller still waits for the shared work to end; its own result is then dropped here.
+        let result = try await task.value
+        try Task.checkCancellation()
+        return result
+    }
+
+    private func prepareNow(url: URL, source: CIImage) async throws -> Prepared {
         // The mask comes first: the white reference trusts what sits on a subject (FilterEngine.analyze).
         let seen = try visionImage(url, source: source)
         let subjects = SubjectMask.estimate(seen)
@@ -437,6 +499,8 @@ actor PhotoProcessor {
             #endif
         }
         let result = Prepared(analysis: analysis, plan: restorationPlan)
+        // forget(_:) cancelled this run: the photo is gone, so nothing is kept.
+        try Task.checkCancellation()
         prepared[url] = result
         return result
     }
@@ -462,15 +526,18 @@ actor PhotoProcessor {
 
     private func processed(_ source: CIImage, settings: FilterSettings, plan: RestorationPlan?,
                            debugVariant: PhotoPipelineVariant? = nil) -> CIImage {
-        let current = engine.apply(source, settings: settings)
+        // The plain correction is built only where it is the result. Above FilterEngine.materializeAbove, building it
+        // renders the photo at full size (materializedIfLarge): about 390 MB at 48 MP that the restoration path,
+        // which builds its own, never used.
+        let current = { self.engine.apply(source, settings: settings) }
         #if DEBUG
         let variant = debugVariant ?? PhotoPipelineVariant.selected
         #else
         let variant = PhotoPipelineVariant.combined
         #endif
         if variant == .original { return source }
-        if variant == .current { return current }
-        guard let plan else { return current }
+        if variant == .current { return current() }
+        guard let plan else { return current() }
         do {
             if variant == .restoration {
                 return engine.blend(source, try restorationEngine.restore(source, plan: plan), amount: plan.confidence)
@@ -487,7 +554,7 @@ actor PhotoProcessor {
             #if DEBUG
             logger.debug("Restoration render failed; using current UnderBlue correction")
             #endif
-            return current
+            return current()
         }
     }
 }

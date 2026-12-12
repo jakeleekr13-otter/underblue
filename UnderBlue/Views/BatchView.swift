@@ -40,7 +40,6 @@ struct BatchView: View {
         .disabled(model.saving)
         .task { await model.load() }
         .task(id: ThumbnailKey(look: model.shared, adjustments: model.adjustments)) { await model.refreshThumbnails() }
-        .onDisappear { model.close() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in model.memoryWarning() }
         .overlay { if model.saving { savingProgress } }
         .sheet(isPresented: $model.showPro, onDismiss: { model.proReason = nil }) { ProView(reason: model.proReason) }

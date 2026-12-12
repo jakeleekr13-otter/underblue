@@ -45,7 +45,7 @@ actor DepthEstimator {
         let translated = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
         let resized = translated.transformed(by: CGAffineTransform(
             scaleX: Self.modelSize.width / image.extent.width,
-            y: Self.modelSize.height / image.extent.height))
+            y: Self.modelSize.height / image.extent.height), highQualityDownsample: true)
         context.render(resized, to: input, bounds: CGRect(origin: .zero, size: Self.modelSize),
                        colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
 
@@ -145,6 +145,10 @@ actor DepthModelStore {
     static let shared = DepthModelStore()
     private var allModel: MLModel?
     private var neuralEngineModel: MLModel?
+    /// Compute units whose model is loading. The actor is reentrant at MLModel.load, so a second caller would load
+    /// the same model again (about 50 MB each); it waits for the first instead. MLModel is not Sendable, so the
+    /// load cannot be shared as a Task value.
+    private var loading: Set<MLComputeUnits> = []
 
     /// Runs inference here so the non-Sendable model never leaves this actor; only Sendable samples do.
     func depth(from input: sending CVPixelBuffer,
@@ -170,6 +174,12 @@ actor DepthModelStore {
     private func model(computeUnits: MLComputeUnits) async throws -> MLModel {
         if computeUnits == .cpuAndNeuralEngine, let neuralEngineModel { return neuralEngineModel }
         if computeUnits != .cpuAndNeuralEngine, let allModel { return allModel }
+        if loading.contains(computeUnits) {
+            while loading.contains(computeUnits) { try await Task.sleep(for: .milliseconds(20)) }
+            return try await model(computeUnits: computeUnits)
+        }
+        loading.insert(computeUnits)
+        defer { loading.remove(computeUnits) }
         let bundles = [Bundle(for: ModelBundleToken.self), .main]
         guard let url = bundles.compactMap({ $0.url(forResource: "DepthAnythingV2SmallF16P6", withExtension: "mlmodelc") }).first else {
             throw RestorationError.missingModel

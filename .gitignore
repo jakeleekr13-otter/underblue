@@ -11,3 +11,5 @@ TestResults/
 DeveloperMedia
 Apple-log/
 AppStoreAssets/Builds/
+# Claude Code keeps local permissions and paths here; it never belongs in the repository.
+.claude/settings.local.json

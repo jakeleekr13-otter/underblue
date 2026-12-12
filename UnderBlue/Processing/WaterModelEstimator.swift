@@ -59,7 +59,8 @@ struct WaterModelEstimator {
     private func pixels(from image: CIImage, width: Int, height: Int, context: CIContext) throws -> [SIMD3<Float>] {
         let translated = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
         let scaled = translated.transformed(by: CGAffineTransform(scaleX: CGFloat(width) / image.extent.width,
-                                                                  y: CGFloat(height) / image.extent.height))
+                                                                  y: CGFloat(height) / image.extent.height),
+                                         highQualityDownsample: true)
         var rgba = [Float](repeating: 0, count: width * height * 4)
         context.render(scaled, toBitmap: &rgba, rowBytes: width * 4 * MemoryLayout<Float>.size,
                        bounds: CGRect(x: 0, y: 0, width: width, height: height), format: .RGBAf,
@@ -245,7 +246,8 @@ extension WaterModelEstimator {
         guard flatteningWeight(plan) > 0, !image.extent.isEmpty else { return plan }
         let d = plan.depth
         let small = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY)
-            .concatenating(CGAffineTransform(scaleX: CGFloat(d.width) / image.extent.width, y: CGFloat(d.height) / image.extent.height)))
+            .concatenating(CGAffineTransform(scaleX: CGFloat(d.width) / image.extent.width, y: CGFloat(d.height) / image.extent.height)),
+            highQualityDownsample: true)
         guard let share = filter.waterShare(small, correction: correction) else { return plan }
         let values = SubjectTiers.channel(share, 3, width: d.width, height: d.height, context: filter.context)
         return flatteningOpenWater(plan, waterShare: values)

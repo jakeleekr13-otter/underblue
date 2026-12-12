@@ -28,6 +28,8 @@ Optical flow is disabled. Each scene has one constant-depth plan, so it has no r
 
 The current product has a filtered `VideoPlayer`, not a separate Before/To Be thumbnail widget. A representative 50% frame is cached for DEBUG comparison. The player and the export both take each frame's values from `moment(at:)`, so preview and export match. Preset changes build and assign a fresh video composition. A generation token stops an older asynchronous refresh from replacing the newest selection.
 
+`RestorationEnvironmentDetector` (in `RestorationEnvironmentDetector.swift`, until 12 Dec 2026 `TemporalRestorationSession.swift`) is tested but not used by the app: nothing resets the scene values from it during an export.
+
 Before physical analysis is available, the existing UnderBlue filter composition remains usable. When analysis completes, one completed composition replaces it. Preset changes do not rerun depth inference.
 
 ## Confidence formula

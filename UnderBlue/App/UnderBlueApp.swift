@@ -28,6 +28,8 @@ struct UnderBlueApp: App {
                 // The recorder batches writes for 30 s; save before the system may end a backgrounded app.
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { Task { await diagnostics.recorder.flush() } }
+                    // A Keychain read that failed at launch (device still locked) is tried again on return.
+                    if phase == .active { trial.retryIfUnavailable() }
                 }
         }
     }

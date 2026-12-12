@@ -32,8 +32,8 @@ struct OutputValidator {
         }
         guard result.transform == .identity else { throw rejected("transform \(result.transform)") }
         if options.range == .sdr {
-            guard !result.isHDR, result.transfer == AVVideoTransferFunction_ITU_R_709_2 else {
-                throw rejected("SDR output isHDR \(result.isHDR) transfer \(String(describing: result.transfer))")
+            guard !result.isHDR, result.transfer == AVVideoTransferFunction_ITU_R_709_2, result.bitDepth == 10 else {
+                throw rejected("SDR output isHDR \(result.isHDR) transfer \(String(describing: result.transfer)) bits \(String(describing: result.bitDepth))")
             }
         } else {
             guard result.dynamicRange == source.hdrOutputRange, result.bitDepth == 10,

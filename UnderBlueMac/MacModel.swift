@@ -396,6 +396,7 @@ final class MacModel {
             memoryShortage = nil
             var trialCounts: [ImportedMedia.Kind: Int]?
             if !isProOrDemo {
+                trial.retryIfUnavailable()
                 let counts = Dictionary(grouping: pending, by: \.kind).mapValues(\.count)
                 if let (kind, _) = counts.first(where: { $0.value > trial.allowance($0.key) }) {
                     paywallReason = trial.allowance(kind) == 0
@@ -623,7 +624,9 @@ final class MacModel {
     /// Off returns every item to Auto and removes the lift. On or off, the preview redraws.
     /// The Labs orb switch changed in Help (PhotoOrbs). Exports read it themselves; only the preview needs a redraw.
     func orbSwitchChanged() {
-        if selectedItem?.kind == .photo, !showingOriginal { refreshPreview() }
+        guard selectedItem?.kind == .photo, !showingOriginal else { return }
+        let photos = previewPhotos
+        Task { await photos.invalidatePreview(); refreshPreview() }
     }
 
     private func subjectSwitchChanged() {
@@ -647,7 +650,10 @@ final class MacModel {
     func preciseModelReady() {
         guard subjectPickerEnabled, let item = selectedItem, item.kind == .photo else { return }
         if subjectStates[item.id]?.status == .waitingForModel { chooseSemiAutoSubjects() }
-        if !showingOriginal { refreshPreview() }
+        // The cached preview was made without the lift and its key does not show the model, so render again.
+        guard !showingOriginal else { return }
+        let photos = previewPhotos
+        Task { await photos.invalidatePreview(); refreshPreview() }
     }
 
     private func change(_ edit: (inout SubjectSelection) -> Void) {

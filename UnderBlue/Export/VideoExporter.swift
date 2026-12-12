@@ -25,6 +25,8 @@ final class ExportPause: Sendable {
 }
 
 actor VideoExporter {
+    /// How long an export waits at critical heat before it stops (12 Dec 2026, not measured).
+    static let thermalWaitSeconds = 60
     private let restorationEngine = RestorationEngine()
     private let diagnostics: DiagnosticRecorder?
     /// Marine snow removal (ParticleFilter) before colour. SDR only: HDR was never measured. Off with the Original
@@ -32,6 +34,7 @@ actor VideoExporter {
     /// the drifting specks that colour leaves, and keeps 99.9% or more of small subjects.
     /// Off by default (Jake, 26 Oct 2026): on an iPhone 17 it made a 1080p export 70% slower and its peak memory
     /// 449 -> 1023 MB; 4K was 15% slower. It goes on when that cost is down to about +20% time and +100 MB.
+    /// Planned work (docs/Roadmap.md, row 3.4), not dead code: VideoTests turn it on, and the app does not yet.
     private let removesParticles: Bool
     private let signposter = OSSignposter(subsystem: "com.underblue.app", category: "export")
     #if DEBUG
@@ -79,15 +82,21 @@ actor VideoExporter {
         defer { if !succeeded { TemporaryFiles.remove(target) } }
         let reader = try AVAssetReader(asset: asset)
         let writer = try AVAssetWriter(outputURL: target, fileType: .mov)
+        // The capture date goes into the new file, or Photos files the clip under the export day.
+        writer.metadata = await capturedMetadata(of: asset)
         defer {
             if reader.status == .reading { reader.cancelReading() }
             if writer.status == .writing { writer.cancelWriting() }
         }
         let colors = VideoColorPipeline.properties(hdr: hdr, pq: metadata.dynamicRange == .pq)
-        let pixelFormat = hdr ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA
+        // Every export is written as 10-bit HEVC Main10, SDR too (12 Dec 2026). The correction stretches the water's
+        // narrow range, and at 8 bits a smooth blue gradient showed steps; 10 bits give it four times the levels.
+        let pixelFormat = kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
         // Apple Log is read as decoded 10-bit signal with no colour conversion; AppleLog.decode does the rest.
+        // An HDR source exported as SDR is read at 10 bits too, so its tone-mapped gradients keep their levels.
+        // An SDR source is read as 8-bit BGRA, as before: it has no more levels to keep.
         let log = metadata.appleLog
-        let readFormat = log == nil ? pixelFormat : kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange
+        let readFormat = hdr || log != nil || metadata.isHDR ? kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange : kCVPixelFormatType_32BGRA
         let toneMappedByComposition = metadata.isHDR && !hdr && log == nil
         let output: AVAssetReaderOutput
         if toneMappedByComposition {
@@ -99,7 +108,7 @@ actor VideoExporter {
             composition.colorTransferFunction = colors[AVVideoTransferFunctionKey] as? String
             composition.colorYCbCrMatrix = colors[AVVideoYCbCrMatrixKey] as? String
             let composed = AVAssetReaderVideoCompositionOutput(videoTracks: [track], videoSettings: [
-                kCVPixelBufferPixelFormatTypeKey as String: pixelFormat,
+                kCVPixelBufferPixelFormatTypeKey as String: readFormat,
                 kCVPixelBufferIOSurfacePropertiesKey as String: [:]])
             composed.videoComposition = AVVideoComposition(configuration: composition)
             output = composed
@@ -113,7 +122,7 @@ actor VideoExporter {
         let source = reader.outputProvider(for: output)
         let videoSettings: [String: Any] = [AVVideoCodecKey: AVVideoCodecType.hevc, AVVideoWidthKey: Int(size.width),
             AVVideoHeightKey: Int(size.height), AVVideoColorPropertiesKey: colors,
-            AVVideoCompressionPropertiesKey: VideoColorPipeline.compression(hdr: hdr, bitrate: bitrate, frameRate: outputRate)]
+            AVVideoCompressionPropertiesKey: VideoColorPipeline.compression(bitrate: bitrate, frameRate: outputRate)]
         guard writer.canApply(outputSettings: videoSettings, forMediaType: .video) else { throw UnderBlueError.unsupported }
         let input = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
         input.expectsMediaDataInRealTime = false
@@ -151,14 +160,22 @@ actor VideoExporter {
             let (ready, open) = AsyncStream<Void>.makeStream()
             gates.append(open)
             audioTasks.append(Task {
-                for await _ in ready {}
-                // Cancelled before the reader started (the video side failed): reading now would end the app.
-                try Task.checkCancellation()
-                while let sample = try await audioSource.next() {
+                do {
+                    for await _ in ready {}
+                    // Cancelled before the reader started (the video side failed): reading now would end the app.
                     try Task.checkCancellation()
-                    if sample.sampleCount > 0 { try await audioSink.append(sample) }
+                    while let sample = try await audioSource.next() {
+                        try Task.checkCancellation()
+                        if sample.sampleCount > 0 { try await audioSink.append(sample) }
+                    }
+                    audioSink.finish()
+                } catch {
+                    // A track that stops without finish() leaves the writer waiting for it to interleave, and the video
+                    // append and the buffer pool wait with it: the export never ends. Stopping the writer makes the
+                    // video loop fail at its next status check; the error is read from this task's value.
+                    if writer.status == .writing { writer.cancelWriting() }
+                    throw error
                 }
-                audioSink.finish()
             })
         }
         try writer.start()
@@ -181,7 +198,16 @@ actor VideoExporter {
             // in the background; after iOS suspended the app it had failed with -11847. While a 4K export waits, the
             // free memory comes back from 2132 to about 3200 MB within 5 s; clearCaches made no difference (31 Oct 2026).
             while pause?.isPaused == true { try await Task.sleep(for: .milliseconds(50)) }
-            if frames % 30 == 0, ProcessInfo.processInfo.thermalState == .critical { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
+            // Critical heat mid-export: wait for the phone to cool, up to a minute, instead of throwing away the frames
+            // already written. A new export is still refused at critical (above). Not measured on a device.
+            if frames % 30 == 0 {
+                var cooled = 0
+                while ProcessInfo.processInfo.thermalState == .critical {
+                    guard cooled < Self.thermalWaitSeconds else { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
+                    try await Task.sleep(for: .seconds(1))
+                    cooled += 1
+                }
+            }
             guard writer.status == .writing, reader.status != .failed else { throw writer.error ?? reader.error ?? UnderBlueError.exportFailed }
             // Read until a frame is ready: up to 4 at the start, while the filter fills its look-ahead.
             // The end of the source flushes the filter.
@@ -208,7 +234,7 @@ actor VideoExporter {
             }
             guard !pending.isEmpty else { break }
             let frame = pending.removeFirst()
-            let destination = try await Self.buffer(from: pool)
+            let destination = try await buffer(from: pool, writer: writer)
             destination.withUnsafeBuffer { VideoColorPipeline.tag($0, hdr: hdr, pq: metadata.dynamicRange == .pq) }
             // One autorelease pool per frame. Without it the memory grew about 3.7 MB per frame with the
             // restoration on (flat with preset Original): the 31 s whale shark clip (931 frames) passed 3 GB on
@@ -265,12 +291,43 @@ actor VideoExporter {
                                  elapsedSeconds: Date().timeIntervalSince(startedAt), frameLoopSeconds: frameLoopSeconds)
     }
 
+    /// The source's capture date and camera, written as QuickTime metadata, so Photos files the corrected clip by the
+    /// dive and not by the day it was exported. Location is left out on purpose, as for photos (README); nothing else
+    /// of the source's metadata is copied.
+    private func capturedMetadata(of asset: AVURLAsset) async -> [AVMetadataItem] {
+        let found = ((try? await asset.load(.metadata)) ?? []) + ((try? await asset.load(.commonMetadata)) ?? [])
+        let wanted: [(AVMetadataIdentifier, [AVMetadataIdentifier])] = [
+            (.quickTimeMetadataCreationDate, [.quickTimeMetadataCreationDate, .commonIdentifierCreationDate]),
+            (.quickTimeMetadataMake, [.quickTimeMetadataMake, .commonIdentifierMake]),
+            (.quickTimeMetadataModel, [.quickTimeMetadataModel, .commonIdentifierModel]),
+        ]
+        var items: [AVMetadataItem] = []
+        for (target, sources) in wanted {
+            var value: String?
+            for identifier in sources where value == nil {
+                for item in AVMetadataItem.metadataItems(from: found, filteredByIdentifier: identifier) where value == nil {
+                    if let text = try? await item.load(.stringValue), !text.isEmpty { value = text }
+                    else if let date = try? await item.load(.dateValue) { value = date.ISO8601Format() }
+                }
+            }
+            guard let value else { continue }
+            let item = AVMutableMetadataItem()
+            item.identifier = target
+            item.value = value as NSString
+            item.dataType = kCMMetadataBaseDataType_UTF8 as String
+            items.append(item)
+        }
+        return items
+    }
+
     /// A buffer for the next frame. At most 6 frames wait in the encoder: past that the pool gives none, and the frame
-    /// waits for one, as before the receiver API. Any other pool error fails the export.
-    private static func buffer(from pool: CVMutablePixelBuffer.Pool) async throws -> CVMutablePixelBuffer {
+    /// waits for one, as before the receiver API. Any other pool error fails the export, and so does a writer that
+    /// stopped while the frame waits (an audio track failed): its encoder would never free a buffer.
+    private func buffer(from pool: CVMutablePixelBuffer.Pool, writer: AVAssetWriter) async throws -> CVMutablePixelBuffer {
         while true {
             do { return try pool.makeMutablePixelBuffer(.init(allocationThreshold: 6)) }
             catch let error as NSError where error.code == Int(kCVReturnWouldExceedAllocationThreshold) {
+                guard writer.status == .writing else { throw writer.error ?? UnderBlueError.exportFailed }
                 try await Task.sleep(for: .milliseconds(2))
             }
         }

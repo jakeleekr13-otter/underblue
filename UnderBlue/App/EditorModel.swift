@@ -16,6 +16,10 @@ final class EditorModel {
     private(set) var previewRendering = false
     private var renderToken = 0
     var originalPreview: CGImage?
+    /// The newest original render owns originalPreview, as renderToken does for preview.
+    private var originalToken = 0
+    /// The zoom re-render, so a newer one or close() can stop it.
+    private var detailTask: Task<Void, Never>?
     /// Long side of the photo preview. It doubles once the user zooms in, so fine detail stays sharp.
     private(set) var previewMaxPixel: CGFloat = 1600
     private var detailPreviewBlocked = false
@@ -64,8 +68,7 @@ final class EditorModel {
     func rotationChanged() async {
         if media.kind == .photo {
             do {
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true, maxPixel: previewMaxPixel,
-                                                           rotation: rotation)
+                try await renderOriginal(maxPixel: previewMaxPixel)
             } catch is CancellationError { return } catch { report(error, operation: .preview) }
         }
         await refreshPreview()
@@ -91,7 +94,7 @@ final class EditorModel {
     var showPro = false
     /// Shown on the Pro screen, for example when the next free export is hours away.
     var proReason: String?
-    private var backgroundTask = BackgroundTask()
+    private let backgroundTask = BackgroundTask()
     private var exportPause = ExportPause()
     private var cancellationNotice = String(localized: "Export cancelled")
     var completedURL: URL?
@@ -144,7 +147,7 @@ final class EditorModel {
                 // HDR photos keep HDR by default. A gain-map JPEG still shows as SDR where HDR isn't supported.
                 if capability.hdrAvailable { options.range = .hdr }
                 analyzing = false
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true, rotation: rotation)
+                try await renderOriginal(maxPixel: nil)
                 await refreshPreview()
             } else {
                 let metadata = try await SafeReadRetry().run(operation: .inspection) { try await MediaInspector().inspect(media.url) }
@@ -247,6 +250,8 @@ final class EditorModel {
             let rendered = try await photos.preview(media.url, settings: settings, original: false, maxPixel: previewMaxPixel,
                                                     subjects: subjectChoice, rotation: rotation)
             try Task.checkCancellation()
+            // A slower, older render (a 3200 px zoom render behind a slider move) must not replace a newer one.
+            guard token == renderToken else { return }
             preview = rendered
             previewFailures = 0
         } catch is CancellationError { } catch {
@@ -286,6 +291,7 @@ final class EditorModel {
         if saveNeedsModel { modelNotReadyForSave = true; PreciseModelLoader.shared.start(); return }
         await purchases.refreshEntitlement()
         if !purchases.isPro {
+            trial.retryIfUnavailable()
             guard trial.available else { report(UnderBlueError.trialUnavailable); return }
             guard trial.canExport(media.kind) else { proReason = trial.waitReason(media.kind); showPro = true; return }
         }
@@ -385,9 +391,7 @@ final class EditorModel {
         cancellationNotice = String(localized: "Export cancelled")
         let pause = ExportPause()
         exportPause = pause
-        backgroundTask.begin("Finish or cancel export") { [weak self] in
-            Task { @MainActor in self?.cancelForBackground() }
-        }
+        backgroundTask.begin("Finish or cancel export") { [weak self] in self?.cancelForBackground() }
         exportTask = Task {
             var reserved = false
             defer {
@@ -516,6 +520,8 @@ final class EditorModel {
         saveWithoutEmphasis = false
         guard media.kind == .photo, subjectPickerEnabled, !loading else { return }
         if subjects.status == .waitingForModel { await chooseSemiAutoSubjects() }
+        // The cached preview was made without the lift and its key does not show the model, so render again.
+        await photos.invalidatePreview()
         await refreshPreview()
     }
     func chooseAutoSubjects() { subjects.useAuto() }
@@ -557,13 +563,25 @@ final class EditorModel {
     func requestDetailPreview() {
         guard media.kind == .photo, previewMaxPixel < 3200, !loading, !detailPreviewBlocked else { return }
         previewMaxPixel = 3200
-        Task {
+        detailTask?.cancel()
+        detailTask = Task {
             do {
-                originalPreview = try await photos.preview(media.url, settings: settings, original: true, maxPixel: previewMaxPixel,
-                                                           rotation: rotation)
-            } catch is CancellationError { } catch { report(error, operation: .preview) }
+                try await renderOriginal(maxPixel: previewMaxPixel)
+            } catch is CancellationError { return } catch { report(error, operation: .preview) }
             await refreshPreview()
         }
+    }
+    /// Renders the original (Compare) preview. Only the newest call sets it, so a slow 3200 px render that ends
+    /// after a rotation cannot put the unturned photo back.
+    private func renderOriginal(maxPixel: CGFloat?) async throws {
+        originalToken += 1
+        let token = originalToken
+        let image = if let maxPixel {
+            try await photos.preview(media.url, settings: settings, original: true, maxPixel: maxPixel, rotation: rotation)
+        } else {
+            try await photos.preview(media.url, settings: settings, original: true, rotation: rotation)
+        }
+        if token == originalToken { originalPreview = image }
     }
     func memoryWarning() {
         let failure = Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0)
@@ -573,7 +591,9 @@ final class EditorModel {
         // Later previews go back to the standard size, for the rest of this edit; the current ones stay on screen.
         previewMaxPixel = 1600
         detailPreviewBlocked = true
-        if exporting { cancellationNotice = failure.message; exportTask?.cancel() }
+        // A photo export goes on, as in BatchModel.memoryWarning: one 20 MP ARW export raised 9 to 16 warnings on an
+        // iPhone 17 and still finished (9 Dec 2026). Cancelling threw away a photo that was already rendered.
+        if exporting, media.kind == .video { cancellationNotice = failure.message; exportTask?.cancel() }
     }
     func playbackFailed(_ notification: Notification) {
         guard let item = notification.object as? AVPlayerItem, item === player?.currentItem else { return }
@@ -589,5 +609,5 @@ final class EditorModel {
         // Keep one actionable alert visible instead of presenting a stream of duplicates.
         if self.error == nil { self.error = failure.message; errorNeedsSettings = failure.kind == .permission }
     }
-    func close() { cancelEstimates(); stopClip(rewind: false); player?.pause(); exportTask?.cancel(); discardCompleted(); TemporaryFiles.remove(media.url) }
+    func close() { detailTask?.cancel(); cancelEstimates(); stopClip(rewind: false); player?.pause(); exportTask?.cancel(); discardCompleted(); TemporaryFiles.remove(media.url) }
 }

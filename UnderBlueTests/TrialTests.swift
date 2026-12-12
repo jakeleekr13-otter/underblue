@@ -110,6 +110,27 @@ final class TrialTests: XCTestCase {
         XCTAssertTrue(trial.canExport(.photo))
         XCTAssertEqual(trial.welcomePhotosLeft, 3)
     }
+    func testBatchUsesEachSavedPhotoAndRefundsOnlyTheRest() throws {
+        let persistence = MemoryPersistence(), clock = Clock()
+        let trial = TrialStore(persistence: persistence) { clock.now }
+        try trial.reserve([.photo: 3])
+        try trial.use(.photo)
+        XCTAssertEqual(trial.welcomePhotosLeft, 2)
+        XCTAssertFalse(trial.canExport(.photo))
+        // The app is ended here: the next launch refunds the two unsaved photos, not the saved one.
+        let relaunched = TrialStore(persistence: persistence) { clock.now }
+        XCTAssertEqual(relaunched.welcomePhotosLeft, 2)
+        XCTAssertTrue(relaunched.canExport(.photo))
+        XCTAssertThrowsError(try relaunched.use(.photo))
+    }
+    func testUnavailableTrialIsReadAgain() throws {
+        let persistence = MemoryPersistence(); persistence.fail = true
+        let trial = TrialStore(persistence: persistence)
+        XCTAssertFalse(trial.available)
+        persistence.fail = false
+        trial.retryIfUnavailable()
+        XCTAssertTrue(trial.canExport(.photo))
+    }
     func testInterruptedExportRefundsOnNextLaunch() throws {
         let persistence = MemoryPersistence()
         let trial = TrialStore(persistence: persistence)

@@ -46,7 +46,8 @@ extension RestorationEngine {
     /// The frame scaled to `width` x `height`, as linear Rec.2020 pixels (row 0 on top, as the depth map).
     static func workingPixels(_ frame: CIImage, width: Int, height: Int, context: CIContext) -> [SIMD3<Float>] {
         let small = frame.transformed(by: CGAffineTransform(translationX: -frame.extent.minX, y: -frame.extent.minY)
-            .concatenating(CGAffineTransform(scaleX: CGFloat(width) / frame.extent.width, y: CGFloat(height) / frame.extent.height)))
+            .concatenating(CGAffineTransform(scaleX: CGFloat(width) / frame.extent.width, y: CGFloat(height) / frame.extent.height)),
+            highQualityDownsample: true)
         var raw = [Float](repeating: 0, count: width * height * 4)
         context.render(small, toBitmap: &raw, rowBytes: width * 16, bounds: CGRect(x: 0, y: 0, width: width, height: height),
                        format: .RGBAf, colorSpace: FilterEngine.workingSpace)

@@ -330,7 +330,7 @@ Causes and fixes:
 3. After one 48 MP export the memory stayed up, and the next export was killed ("signal kill"). Fix: the synchronous part of the export runs in its own `autoreleasepool`.
 - Result: 48 MP exports twice in a row, 7.5 s and 6.9 s; peak +2.7 GB; footprint after about 1.7 GB.
 
-4. Real 48 MP photos (`DeveloperMedia/licese-free-images/48mp/`, iPhone 16 Pro and 15 Pro Max, Wikimedia Commons): the second photo in a row was killed. After an export the footprint stays at 1.6-2.0 GB for about a second, and the next 48 MP export (peak +2.7 GB) went over the limit. `clearCaches` alone freed 5-50 MB. Fix: before an export above 30 MP, wait (at most 3 s) until free memory covers 56 bytes per pixel, and clear the caches after it.
+4. Real 48 MP photos (`DeveloperMedia/licese-free-images/48mp/`, iPhone 16 Pro and 15 Pro Max, Wikimedia Commons): the second photo in a row was killed. After an export the footprint stays at 1.6-2.0 GB for about a second, and the next 48 MP export (peak +2.7 GB) went over the limit. `clearCaches` alone freed 5-50 MB. Fix: before an export above 30 MP, wait (at most 3 s) until free memory covers 56 bytes per pixel, and clear the caches after it. Since 12 Dec 2026 (not measured on a device): when free memory is still below half of that after the wait, the export stops with the low-memory message instead of starting a render that would get the app ended. The restoration path also no longer builds the plain correction it does not use, which above 30 MP rendered the photo once more at full size.
 - Result, three real 48 MP photos back to back, twice each: JPEG 7.0-14.6 s, HEIC with HDR 11.2-20.0 s (the MPO photo with a gain map is the slowest). All passed. The later exports include up to 3 s of waiting.
 
 Still open:
@@ -415,6 +415,7 @@ Found and fixed (25 Oct 2026, `fix/preview-whole-pixels` 9917bd6, from `main`; a
 - Only the 1600 px preview has it. A 1548 px preview (exactly a quarter, 1032 rows), the full-size preview and the export do not.
 - Cause: the preview scaled both sides by one ratio, so it was 1066.67 rows high. The edge stages read the partial top row.
 - Fix: `FilterEngine.downscaled` scales to whole pixels on both sides. After the fix the top reads (0, 13, 108), the same as the full-size render.
+- 12 Dec 2026 (code review, not measured): `downscaled` and the analysis downscales (water model, depth input, depth trust, subject tiers, subject candidates) now use `transformed(by:highQualityDownsample: true)`. A plain scale samples a 24 MP photo at a few points per output pixel, so noise and fine texture could sway the statistics. The preview, the measured values and tests with tight tolerances may move slightly, and the top-row check above should be run again.
 
 Still open:
 - Jake checks m5 in the editor on the phone with the fixed build.

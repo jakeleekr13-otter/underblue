@@ -10,7 +10,9 @@ struct EditorView: View {
     @Environment(\.horizontalSizeClass) private var widthClass
     @State private var model: EditorModel
     @State private var zoom = PreviewZoom()
-    init(media: ImportedMedia, diagnostics: DiagnosticRecorder) { _model = State(initialValue: EditorModel(media: media, diagnostics: diagnostics)) }
+    /// HomeView makes the model once and closes it when the editor is popped. Building it here ran on every
+    /// init of this view, so each redraw of the home screen made and threw away a model with its Core Image contexts.
+    init(model: EditorModel) { _model = State(initialValue: model) }
     var body: some View {
         @Bindable var model = model
         GeometryReader { geometry in
@@ -38,7 +40,6 @@ struct EditorView: View {
             .task(id: model.rotation) { if !model.loading { await model.rotationChanged() } }
             .task(id: model.subjects.key) { if !model.loading { await model.refreshPreview() } }
             .task(id: PreciseModelLoader.shared.isReady) { if PreciseModelLoader.shared.isReady { await model.preciseModelReady() } }
-            .onDisappear { model.close() }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in model.memoryWarning() }
             .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemFailedToPlayToEndTime)) { model.playbackFailed($0) }
             .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }

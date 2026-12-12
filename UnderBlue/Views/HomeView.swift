@@ -13,7 +13,8 @@ struct HomeView: View {
     @State private var photoSelection: [PhotosPickerItem] = []
     @State private var showFileImporter = false
     @State private var pickedFiles: [URL] = []
-    @State private var media: ImportedMedia?
+    /// The open single editor. Made here once per item, so a redraw of this screen never builds another model.
+    @State private var editor: EditorModel?
     @State private var batch: BatchModel?
     @State private var loading = false
     @State private var importProgress: (done: Int, total: Int)?
@@ -69,8 +70,12 @@ struct HomeView: View {
                         }.padding(24).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
                     }
                 }
-                .navigationDestination(item: $media) { item in EditorView(media: item, diagnostics: diagnostics.recorder) }
+                .navigationDestination(item: $editor) { model in EditorView(model: model) }
                 .navigationDestination(item: $batch) { model in BatchView(model: model) }
+                // Clean up only when a screen is really closed. onDisappear also fires when a screen covers it
+                // (a full-screen cover), which deleted the batch's files while its detail view was open.
+                .onChange(of: editor) { old, new in if new == nil { old?.close() } }
+                .onChange(of: batch) { old, new in if new == nil { old?.close() } }
                 .task(id: photoSelection) { await importPhotos() }
                 .fileImporter(isPresented: $showFileImporter, allowedContentTypes: FileImport.contentTypes,
                               allowsMultipleSelection: photoLimit > 1) { result in
@@ -86,14 +91,14 @@ struct HomeView: View {
                 #endif
                 .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await openShared() } } }
                 // A share that arrived while an editor was open waits until the person comes back here.
-                .onChange(of: media == nil && batch == nil) { _, home in if home { Task { await openShared() } } }
+                .onChange(of: editor == nil && batch == nil) { _, home in if home { Task { await openShared() } } }
                 .task(id: selection) {
                     guard let selection else { return }
                     let run = beginImport()
                     defer { endImport(run) }
                     do {
                         let loaded = try await SafeReadRetry().run(operation: .importing) { try await MediaImporter().load(selection) }
-                        if isCurrent(run) { media = loaded } else { TemporaryFiles.remove(loaded.url) }
+                        if isCurrent(run) { openEditor(loaded) } else { TemporaryFiles.remove(loaded.url) }
                     }
                     catch is CancellationError { }
                     catch { if isCurrent(run) { await report(error) } }
@@ -102,6 +107,8 @@ struct HomeView: View {
                 .alert(errorTitle, isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) { Button("OK") { error = nil } } message: { Text(error ?? "") }
         }
     }
+
+    private func openEditor(_ item: ImportedMedia) { editor = EditorModel(media: item, diagnostics: diagnostics.recorder) }
 
     private var heroColumn: some View {
         VStack(alignment: .leading, spacing: 24) { hero }
@@ -200,7 +207,7 @@ struct HomeView: View {
     /// Opens the newest share from the share extension. It waits while an editor or the batch screen is open,
     /// so a share never replaces work in progress.
     private func openShared() async {
-        guard media == nil, batch == nil, !loading else { return }
+        guard editor == nil, batch == nil, !loading else { return }
         let run = beginImport()
         defer { endImport(run) }
         guard let shared = await FileImport.takeShared() else { return }
@@ -248,7 +255,7 @@ struct HomeView: View {
         var photos = imported.filter { $0.kind == .photo }
         var videos = imported.filter { $0.kind == .video }
         var notices: [String] = []
-        if photos.isEmpty, !videos.isEmpty { media = videos.removeFirst() }
+        if photos.isEmpty, !videos.isEmpty { openEditor(videos.removeFirst()) }
         if !videos.isEmpty {
             videos.forEach { TemporaryFiles.remove($0.url) }
             notices.append(String(localized: "Skipped videos: \(videos.count). Videos open one at a time."))
@@ -261,7 +268,7 @@ struct HomeView: View {
                 : limit == 1 ? String(localized: "Only the first photo was opened. Pro can batch correct up to \(BatchModel.maxPhotos) photos.")
                 : String(localized: "Only the first \(limit) photos were opened. Pro can batch correct up to \(BatchModel.maxPhotos) photos."))
         }
-        if photos.count == 1 { media = photos[0] }
+        if photos.count == 1 { openEditor(photos[0]) }
         else if photos.count > 1 { batch = BatchModel(media: photos, diagnostics: diagnostics.recorder) }
         return notices
     }
@@ -277,6 +284,10 @@ struct HomeView: View {
 extension BatchModel: Hashable {
     nonisolated static func == (lhs: BatchModel, rhs: BatchModel) -> Bool { lhs.id == rhs.id }
     nonisolated func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+extension EditorModel: Hashable {
+    nonisolated static func == (lhs: EditorModel, rhs: EditorModel) -> Bool { lhs === rhs }
+    nonisolated func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 extension ImportedMedia: Hashable {
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }

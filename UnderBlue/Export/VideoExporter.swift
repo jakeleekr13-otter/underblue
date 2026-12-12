@@ -79,6 +79,8 @@ actor VideoExporter {
         defer { if !succeeded { TemporaryFiles.remove(target) } }
         let reader = try AVAssetReader(asset: asset)
         let writer = try AVAssetWriter(outputURL: target, fileType: .mov)
+        // The capture date and place go into the new file, or Photos files the clip under the export day.
+        writer.metadata = await capturedMetadata(of: asset)
         defer {
             if reader.status == .reading { reader.cancelReading() }
             if writer.status == .writing { writer.cancelWriting() }
@@ -263,6 +265,35 @@ actor VideoExporter {
         succeeded = true
         return VideoExportResult(url: target, metadata: result, frames: frames,
                                  elapsedSeconds: Date().timeIntervalSince(startedAt), frameLoopSeconds: frameLoopSeconds)
+    }
+
+    /// The source's capture date, place and camera, written as QuickTime metadata, so Photos files the corrected clip
+    /// by the dive and not by the day it was exported. Nothing else of the source's metadata is copied.
+    private func capturedMetadata(of asset: AVURLAsset) async -> [AVMetadataItem] {
+        let found = ((try? await asset.load(.metadata)) ?? []) + ((try? await asset.load(.commonMetadata)) ?? [])
+        let wanted: [(AVMetadataIdentifier, [AVMetadataIdentifier])] = [
+            (.quickTimeMetadataCreationDate, [.quickTimeMetadataCreationDate, .commonIdentifierCreationDate]),
+            (.quickTimeMetadataLocationISO6709, [.quickTimeMetadataLocationISO6709, .commonIdentifierLocation]),
+            (.quickTimeMetadataMake, [.quickTimeMetadataMake, .commonIdentifierMake]),
+            (.quickTimeMetadataModel, [.quickTimeMetadataModel, .commonIdentifierModel]),
+        ]
+        var items: [AVMetadataItem] = []
+        for (target, sources) in wanted {
+            var value: String?
+            for identifier in sources where value == nil {
+                for item in AVMetadataItem.metadataItems(from: found, filteredByIdentifier: identifier) where value == nil {
+                    if let text = try? await item.load(.stringValue), !text.isEmpty { value = text }
+                    else if let date = try? await item.load(.dateValue) { value = date.ISO8601Format() }
+                }
+            }
+            guard let value else { continue }
+            let item = AVMutableMetadataItem()
+            item.identifier = target
+            item.value = value as NSString
+            item.dataType = kCMMetadataBaseDataType_UTF8 as String
+            items.append(item)
+        }
+        return items
     }
 
     /// A buffer for the next frame. At most 6 frames wait in the encoder: past that the pool gives none, and the frame

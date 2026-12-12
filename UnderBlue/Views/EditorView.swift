@@ -10,6 +10,7 @@ struct EditorView: View {
     @Environment(\.horizontalSizeClass) private var widthClass
     @State private var model: EditorModel
     @State private var zoom = PreviewZoom()
+    @State private var topEdge = SteadyTopEdge()
     init(media: ImportedMedia, diagnostics: DiagnosticRecorder) { _model = State(initialValue: EditorModel(media: media, diagnostics: diagnostics)) }
     var body: some View {
         @Bindable var model = model
@@ -30,6 +31,9 @@ struct EditorView: View {
                 }
             }
         }.disabled(model.exporting).padding(.bottom, 8)
+            // The padding sits inside the measured frame, so the frame's top is where the bar ends now.
+            .padding(.top, topEdge.extra)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { topEdge.update($0) }
             .navigationTitle("Edit").navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(model.exporting)
             .task { await model.load() }
@@ -302,6 +306,24 @@ struct EditorView: View {
             Text("Keep UnderBlue open until export finishes.").font(.footnote)
             Button("Cancel") { model.exportTask?.cancel() }.frame(minHeight: 44)
         }.padding(30).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+/// Keeps the editor's top edge at the lowest place it has had at this width.
+/// Scrolling the controls made the navigation bar give up about 45 points on an iPhone. The editor moved up,
+/// a photo limited by height grew, and slider renders could flip it back and forth (Jake, 12 Dec 2026).
+/// The space the bar gives up now stays empty, so the preview keeps one size. A new width (rotation, fold) starts over.
+struct SteadyTopEdge: Equatable {
+    /// Points to pad above the editor so it stays where it was lowest.
+    private(set) var extra: CGFloat = 0
+    private var width: CGFloat = -1
+    private var lowest: CGFloat = 0
+
+    /// `frame` is the editor's frame in global space, measured outside the padding.
+    mutating func update(_ frame: CGRect) {
+        if abs(frame.width - width) > 0.5 { width = frame.width; lowest = frame.minY }
+        lowest = max(lowest, frame.minY)
+        extra = lowest - frame.minY
     }
 }
 

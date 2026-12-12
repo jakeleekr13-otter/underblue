@@ -262,6 +262,10 @@ actor PhotoProcessor {
         if pixels > FilterEngine.materializeAbove {
             let needed = UInt64(pixels) * Self.largeExportBytesPerPixel
             for _ in 0..<30 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
+            // Far short after the wait (a 100 MP photo needs about 5.6 GB): the render would only get the app ended
+            // for memory, with no message. Say so instead. A small shortfall still goes ahead, as before, because
+            // the 56 bytes per pixel is a measured peak with headroom.
+            if VideoExporter.availableMemoryBytes() < needed / 2 { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
         }
         defer { if pixels > FilterEngine.materializeAbove { engine.context.clearCaches() } }
         return try autoreleasepool {
@@ -480,15 +484,18 @@ actor PhotoProcessor {
 
     private func processed(_ source: CIImage, settings: FilterSettings, plan: RestorationPlan?,
                            debugVariant: PhotoPipelineVariant? = nil) -> CIImage {
-        let current = engine.apply(source, settings: settings)
+        // The plain correction is built only where it is the result. Above FilterEngine.materializeAbove, building it
+        // renders the photo at full size (materializedIfLarge): about 390 MB at 48 MP that the restoration path,
+        // which builds its own, never used.
+        let current = { self.engine.apply(source, settings: settings) }
         #if DEBUG
         let variant = debugVariant ?? PhotoPipelineVariant.selected
         #else
         let variant = PhotoPipelineVariant.combined
         #endif
         if variant == .original { return source }
-        if variant == .current { return current }
-        guard let plan else { return current }
+        if variant == .current { return current() }
+        guard let plan else { return current() }
         do {
             if variant == .restoration {
                 return engine.blend(source, try restorationEngine.restore(source, plan: plan), amount: plan.confidence)
@@ -505,7 +512,7 @@ actor PhotoProcessor {
             #if DEBUG
             logger.debug("Restoration render failed; using current UnderBlue correction")
             #endif
-            return current
+            return current()
         }
     }
 }

@@ -37,7 +37,8 @@ final class FilterEngine: Sendable {
         guard ratio < 1, extent.width > 0, extent.height > 0 else { return image }
         let width = max(1, (extent.width * ratio).rounded()), height = max(1, (extent.height * ratio).rounded())
         return image.transformed(by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY)
-            .concatenating(CGAffineTransform(scaleX: width / extent.width, y: height / extent.height)))
+            .concatenating(CGAffineTransform(scaleX: width / extent.width, y: height / extent.height)),
+            highQualityDownsample: true)
     }
     /// `memoryLimitMB` sets the most memory Core Image may use for one render. The default (256 MB) is
     /// too small for 4K video: it ran 3 times slower and used twice the memory (Mac, 22 Oct 2026,

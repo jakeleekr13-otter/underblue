@@ -415,6 +415,7 @@ Found and fixed (25 Oct 2026, `fix/preview-whole-pixels` 9917bd6, from `main`; a
 - Only the 1600 px preview has it. A 1548 px preview (exactly a quarter, 1032 rows), the full-size preview and the export do not.
 - Cause: the preview scaled both sides by one ratio, so it was 1066.67 rows high. The edge stages read the partial top row.
 - Fix: `FilterEngine.downscaled` scales to whole pixels on both sides. After the fix the top reads (0, 13, 108), the same as the full-size render.
+- 12 Dec 2026 (code review, not measured): `downscaled` and the analysis downscales (water model, depth input, depth trust, subject tiers, subject candidates) now use `transformed(by:highQualityDownsample: true)`. A plain scale samples a 24 MP photo at a few points per output pixel, so noise and fine texture could sway the statistics. The preview, the measured values and tests with tight tolerances may move slightly, and the top-row check above should be run again.
 
 Still open:
 - Jake checks m5 in the editor on the phone with the fixed build.

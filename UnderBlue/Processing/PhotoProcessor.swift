@@ -169,7 +169,8 @@ actor PhotoProcessor {
         let height = Int((source.extent.height / long * CGFloat(SubjectCandidates.drawingSide)).rounded())
         guard width > 1, height > 1 else { return nil }
         let small = source.transformed(by: CGAffineTransform(scaleX: CGFloat(width) / source.extent.width,
-                                                             y: CGFloat(height) / source.extent.height))
+                                                             y: CGFloat(height) / source.extent.height),
+                                       highQualityDownsample: true)
         let current = restorationEngine.corrections(settings: settings, plan: plan).current
         guard let share = engine.waterShare(small, correction: current),
               let transmission = restorationEngine.contrastTransmission(small, plan: plan) else { return nil }

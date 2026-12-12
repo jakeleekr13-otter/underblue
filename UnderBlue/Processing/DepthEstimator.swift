@@ -45,7 +45,7 @@ actor DepthEstimator {
         let translated = image.transformed(by: CGAffineTransform(translationX: -image.extent.minX, y: -image.extent.minY))
         let resized = translated.transformed(by: CGAffineTransform(
             scaleX: Self.modelSize.width / image.extent.width,
-            y: Self.modelSize.height / image.extent.height))
+            y: Self.modelSize.height / image.extent.height), highQualityDownsample: true)
         context.render(resized, to: input, bounds: CGRect(origin: .zero, size: Self.modelSize),
                        colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
 

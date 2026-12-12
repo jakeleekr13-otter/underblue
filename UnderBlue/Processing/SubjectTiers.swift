@@ -339,7 +339,8 @@ struct SubjectTiers: Sendable {
         var pixels = [Float](repeating: 0, count: width * height * 4)
         let extent = image.extent
         let fitted = image.transformed(by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY)
-            .concatenating(CGAffineTransform(scaleX: CGFloat(width) / extent.width, y: CGFloat(height) / extent.height)))
+            .concatenating(CGAffineTransform(scaleX: CGFloat(width) / extent.width, y: CGFloat(height) / extent.height)),
+            highQualityDownsample: true)
         context.render(fitted, toBitmap: &pixels, rowBytes: width * 16,
                        bounds: CGRect(x: 0, y: 0, width: width, height: height), format: .RGBAf, colorSpace: nil)
         // The bitmap's first row is the top of the bounds (testChannelReadPutsTheTopRowFirst).

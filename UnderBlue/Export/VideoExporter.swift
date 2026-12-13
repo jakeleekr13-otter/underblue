@@ -160,6 +160,8 @@ actor VideoExporter {
             let (ready, open) = AsyncStream<Void>.makeStream()
             gates.append(open)
             audioTasks.append(Task {
+                // Using self keeps this task on the actor. Without it the task runs outside, and Swift 6 rejects `writer` here.
+                _ = self
                 do {
                     for await _ in ready {}
                     // Cancelled before the reader started (the video side failed): reading now would end the app.

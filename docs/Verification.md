@@ -433,7 +433,7 @@ Found and fixed (25 Oct 2026, `fix/preview-whole-pixels` 9917bd6, from `main`; a
 - Only the 1600 px preview has it. A 1548 px preview (exactly a quarter, 1032 rows), the full-size preview and the export do not.
 - Cause: the preview scaled both sides by one ratio, so it was 1066.67 rows high. The edge stages read the partial top row.
 - Fix: `FilterEngine.downscaled` scales to whole pixels on both sides. After the fix the top reads (0, 13, 108), the same as the full-size render.
-- 12 Dec 2026 (code review, not measured): `downscaled` and the analysis downscales (water model, depth input, depth trust, subject tiers, subject candidates) now use `transformed(by:highQualityDownsample: true)`. A plain scale samples a 24 MP photo at a few points per output pixel, so noise and fine texture could sway the statistics. The preview, the measured values and tests with tight tolerances may move slightly, and the top-row check above should be run again.
+- 12 Dec 2026 (not compared with the old result on real photos): `downscaled` and the analysis downscales (water model, depth input, depth trust, subject tiers, subject candidates) now use `transformed(by:highQualityDownsample: true)`. A plain scale samples a 24 MP photo at a few points per output pixel, so noise and fine texture could sway the statistics. The preview, the measured values and tests with tight tolerances may move slightly, and the top-row check above should be run again. 13 Dec 2026: the full unit run passes with it, and so does `testChannelReadPutsTheTopRowFirst`.
 
 Still open:
 - Jake checks m5 in the editor on the phone with the fixed build.
@@ -884,7 +884,14 @@ Checked on the iPhone 17 with `VideoParityTests`, against the build before the c
   - Each test in `PurchaseTests` has a 2-minute limit. It works only with `-test-timeouts-enabled YES` on `xcodebuild`. `testTimeoutsEnabled="YES"` on the scheme `TestAction` had no effect (checked 10 Dec 2026 with a 200-second test).
 - **LongVideoTests can fail under load.** In one full run, the memory growth was 424 MiB against a 220 MiB limit. Another agent was running at the same time. Run alone twice, it passed with 134 MiB and 154 MiB.
   - Again on 10 Dec 2026 (full unit run, iPhone 17 simulator): 248 MiB against 220 MiB. Run alone twice right after, it passed.
-- **UI tests that already failed at `6a850b4` on this simulator:**
+- **Test run of 13 Dec 2026** (app code of `33d0447`, new iPhone 17 simulator, iOS 27.2, and the Mac):
+  - iOS unit tests without `PurchaseTests`: 343 passed, 14 skipped, 0 failed. Mac: 30 passed, 2 skipped, 0 failed.
+  - iOS UI tests, full run: 9 passed, 4 skipped, 8 failed. No failure came from the app:
+    - Three `LocalizedScreenshotTests` need `SCREENSHOT_LANGUAGE`.
+    - Three video tests need a video in Photos. They pass after `xcrun simctl addmedia <sim> UnderBlueTests/Fixtures/trial_12seconds.mov`. So do the two `CustomPresetUITests` for video, which were skipped before.
+    - Two `BatchFlowTests` failed because the test missed the Photos prompt. The test now looks for the prompt until it comes. All three `BatchFlowTests` then passed twice.
+  - `PhotoRotationUITests` and `VideoRotationUITests` were skipped. They need a file in the app's Documents.
+- **UI tests that already failed at `6a850b4` on this simulator** (all three passed on 13 Dec 2026, with a video added):
   - `UnderBlueUITests.testPhotoImportPresetsCompareExportSaveAndTrialGate`, lines 24–29
   - `UnderBlueUITests.testVideoImportAndLandscapeEditor`: the picker shows "No Videos"
   - `AppStoreScreenshotTests.testPhotoBeforeAndAfter`, line 35

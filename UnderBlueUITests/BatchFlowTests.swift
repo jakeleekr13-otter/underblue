@@ -1,17 +1,12 @@
 import XCTest
 
-/// Needs a Pro device or account: the picker allows several photos only for Pro.
+/// The picker allows several photos for Pro, or for a free user with welcome photos left. So each batch test starts
+/// with its own empty trial. With a fixed trial name, the second run on a free simulator was skipped.
 final class BatchFlowTests: XCTestCase {
     @MainActor
     func testBatchSelectCompareOverrideAndSave() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-keychain=batch-flow", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        addUIInterruptionMonitor(withDescription: "Photos access") { alert in
-            for label in ["Allow Full Access", "Allow", "OK"] where alert.buttons[label].exists {
-                alert.buttons[label].firstMatch.tap(); return true
-            }
-            return false
-        }
+        app.launchArguments = ["--ui-test-keychain=\(UUID().uuidString)", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
         let select = app.buttons["Select Photos"]
@@ -56,8 +51,8 @@ final class BatchFlowTests: XCTestCase {
         app.buttons["Done"].tap()
 
         saveAll.tap()
-        app.tap() // lets the interruption monitor handle a Photos permission alert
         let summary = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Saved to Photos'")).firstMatch
+        allowAddingToPhotos(orUntil: summary)
         XCTAssertTrue(summary.waitForExistence(timeout: 120), "No save summary")
         attach(app, "5-saved")
         XCTAssertEqual(summary.label, "Saved to Photos: 2")
@@ -72,7 +67,7 @@ final class BatchFlowTests: XCTestCase {
         app.resetAuthorizationStatus(for: .photos)
         // Leave the next save to ask again, instead of leaving access denied on the device.
         addTeardownBlock { @MainActor in app.resetAuthorizationStatus(for: .photos) }
-        app.launchArguments = ["--ui-test-keychain=batch-denied", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["--ui-test-keychain=\(UUID().uuidString)", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let select = app.buttons["Select Photos"]
         guard select.waitForExistence(timeout: 10) else { throw XCTSkip("Not Pro: Home shows no multi-photo picker") }
@@ -147,5 +142,22 @@ final class BatchFlowTests: XCTestCase {
 
     @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+    }
+}
+
+extension XCTestCase {
+    /// The first save asks for access to add photos, after the app has read the purchase state. An interruption monitor
+    /// with one tap right after Save missed the prompt in two runs (13 Dec 2026), and the prompt stayed up for the next
+    /// test. So look for it until it comes. With access already given there is no prompt, and `done` ends the wait.
+    /// The prompt reports its Allow button twice.
+    @MainActor
+    func allowAddingToPhotos(orUntil done: XCUIElement, timeout: TimeInterval = 60) {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["kTCCServicePhotosAdd-allow-button"].firstMatch
+        let started = Date()
+        while Date().timeIntervalSince(started) < timeout {
+            if allow.exists { allow.tap(); return }
+            if done.exists { return }
+            usleep(200_000)
+        }
     }
 }

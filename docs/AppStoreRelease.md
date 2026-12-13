@@ -1,8 +1,28 @@
 # App Store release checklist
 
-Last reviewed: 2026-12-10
+Last reviewed: 2026-12-13
 
-## Current release: iPhone 1.1.19 (build 25), 10 Dec 2026
+## Current release: iPhone 1.1.20 (build 26), 13 Dec 2026
+
+iPhone and Mac 1.0.4 (5) together (`MacAppStoreRelease.md`).
+
+- Uploaded on 13 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included).
+- Submitted for App Review on 13 Dec 2026 through the App Store Connect API. Jake asked for it. State right after: `WAITING_FOR_REVIEW`. It is released automatically after approval.
+- What's New is the only new store text, in six languages. All other fields, the screenshots and the review contact equal 1.1.19 (API, 13 Dec 2026).
+- Archive: `~/Library/Developer/Xcode/Archives/2026-12-13/UnderBlue 1.1.20 (26).xcarchive`. Checked: app and share extension are both 1.1.20 (26); iPhone only; App Group; six languages; dSYMs for both; no readable kernel names.
+- New since 1.1.19:
+  - 24 MP photos and 48 MP HEIC photos are saved. Large HDR photos keep their HDR (`Verification.md`, "24 MP photos were not saved on the iPhone").
+  - Videos keep the capture date and the camera. Photos keep the time zone, exposure, lens and camera. Location is left out.
+  - SDR video is written at 10 bits.
+  - A large photo with too little free memory shows a message. Before, the app could close. The low-memory and heat messages say what to do.
+  - A video export waits up to 60 s for a hot iPhone, and says so.
+  - The batch files stay while a photo is open in full screen. A memory warning does not cancel a photo save. The preview keeps its size when the controls scroll.
+- Tests (13 Dec 2026): iOS unit 344 passed, 15 skipped; iOS UI 16 passed, 2 skipped; no failure. `PurchaseTests` and `LocalizedScreenshotTests` not run. On an iPhone 17: photo, HDR and video tests, large photos, low memory, a 20 MP ARW.
+- Not checked: an original 24 MP iPhone photo, a hot iPhone, and other iPhone models.
+
+## iPhone 1.1.19 (build 25), 10 Dec 2026 (history)
+
+Live on 13 Dec 2026 (API: `READY_FOR_DISTRIBUTION`).
 
 iPhone only. The Mac targets are at 1.0.3 (4) (`MacAppStoreRelease.md`).
 

@@ -163,7 +163,7 @@ Each stage ends with one artefact that can fail.
 |---|---|
 | Export output before and after the fix, compared pixel by pixel. The buffer is half float, so a small difference is possible. | Not measured |
 | A regression test. The repository has no RAW file to test with. | Not added |
-| Other cameras, and RAW files above 30 MP (both the buffer and `materializeAbove` then apply). | Not tested |
+| Other cameras, and RAW files above 15 MP (both the buffer and `materializeAbove` then apply). | Not tested |
 | Peak memory with the extra buffer (about 175 MB at 20 MP). Mac batch runs up to 4 photo exports at once. | Not measured |
 
 ## Rules for this work

@@ -6,8 +6,9 @@ This page only collects open work. Each row points to the document that holds th
 
 Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026). He reports a problem when he finds one.
 
-## Where we are (App Store lookup, 10 Dec 2026)
+## Where we are (App Store Connect API, 13 Dec 2026)
 
+- iPhone 1.1.19 (25) and Mac 1.0.3 (4) are live. iPhone 1.1.20 (26) and Mac 1.0.4 (5) were submitted on 13 Dec 2026 ([AppStoreRelease](AppStoreRelease.md)).
 - iPhone 1.1.18 (24) is on the App Store, released 9 Dec 2026 at 17:20 UTC. New: batch Save All goes on after memory warnings; landscape side panel in batch.
 - Mac 1.0.2 (3) is on the App Store, released 8 Dec 2026 at 18:26 UTC.
 - 10 Dec 2026: Mac 1.0.3 (4) submitted (hardening, store text in six languages). iPhone 1.1.19 (25) submitted (rating prompt from the 3rd save, kernel renames, shorter Help guide).
@@ -48,7 +49,7 @@ Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shippe
 | 4.3 | Smaller lift on translucent parts (fins) | Jake: on hold until a real photo shows it. | [ManualSubject](ManualSubject.md) |
 | 4.4 | VoiceOver way to pick a subject | Not designed. | [ManualSubject](ManualSubject.md) |
 | 4.5 | Labs orb switch: export takes longer when on | After the 48 MP fix: 4.2-4.4 s off, 5.1-5.8 s on (20 MP). Not explained. Labs only, off by default. | [Verification](Verification.md) |
-| 4.6 | Save a 48 MP photo when the iPhone has little free memory, instead of a message (Jake, 13 Dec 2026) | Three methods tried, none saves below about 2 GB free. Next idea: more cuts before the final render. | [Verification](Verification.md) |
+| 4.6 | Save a 48 MP photo when the iPhone has little free memory, instead of a message (Jake, 13 Dec 2026) | 24.5 MP is saved from about 1.3 GB free since 1.1.20. 48 MP needs about 2.6 GB. Next idea: keep the buffers in a file, as tried for the two correction buffers. | [Verification](Verification.md) |
 
 ## 5. Waiting for a decision
 

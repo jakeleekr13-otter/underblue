@@ -70,6 +70,26 @@ final class PhotoHDRTests: XCTestCase {
         XCTAssertFalse(ExportCapability.photo(headroom: 1).hdrAvailable)
     }
 
+    /// A 48 MP HDR photo was saved with an empty gain map, black on an HDR screen (found 13 Dec 2026). This one has 28 MP.
+    func testLargeHDRPhotoKeepsItsGainMap() async throws {
+        let large = hdrScene.transformed(by: CGAffineTransform(scaleX: 10.2, y: 11.5)).cropped(to: CGRect(x: 0, y: 0, width: 6112, height: 4584)).settingContentHeadroom(4)
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".heic")
+        defer { try? FileManager.default.removeItem(at: source) }
+        // The default limit would leave this file's own gain map empty too.
+        try CIContext(options: [.memoryTarget: 1024]).writeHEIFRepresentation(of: toneMapped(large), to: source, format: .RGBA8,
+                                                                             colorSpace: FilterEngine.photoSpace, options: [.hdrImage: large])
+        let processor = PhotoProcessor()
+        let headroom = try await processor.headroom(source)
+        try XCTSkipIf(headroom <= 1, "This environment reads gain-map photos as SDR")
+        for format in [ExportOptions.PhotoFormat.jpeg, .heic] {
+            let output = try await processor.export(source, settings: FilterSettings(preset: .natural), keepHDR: true, format: format)
+            defer { TemporaryFiles.remove(output) }
+            let expanded = try XCTUnwrap(CIImage(contentsOf: output, options: [.expandToHDR: true]))
+            XCTAssertGreaterThan(pixel(expanded, 4700, 3450).max()!, 2, "the sun keeps its headroom (\(format))")
+            XCTAssertGreaterThan(pixel(expanded, 1000, 1000).max()!, 0.1, "the water is not black (\(format))")
+        }
+    }
+
     /// The simulator opens every gain-map photo with headroom 1 (checked 28 Sep 2026 with a file macOS reads
     /// at 4.0), so this runs on an iPhone.
     func testHDRPhotoExportsAGainMapJPEGThatKeepsHighlightsAndTheSDRResult() async throws {

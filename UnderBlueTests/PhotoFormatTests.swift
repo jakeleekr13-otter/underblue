@@ -101,6 +101,25 @@ final class PhotoFormatTests: XCTestCase {
         for (a, b) in zip(try average(jpeg), try average(heic)) { XCTAssertEqual(a, b, accuracy: 0.01) }
     }
 
+    /// 24.5 MP is the usual iPhone photo. It was not saved on an iPhone 17: the render was 4 percent above Core Image's
+    /// limit (found 13 Dec 2026). The simulator has another limit, so run this on an iPhone.
+    func testUsualIPhonePhotoSizeIsSaved() async throws {
+        let small = try makeSource()
+        let source = try TemporaryFiles.makeURL(extension: "jpg")
+        defer { TemporaryFiles.remove(small); TemporaryFiles.remove(source) }
+        let image = try XCTUnwrap(CIImage(contentsOf: small)).transformed(by: CGAffineTransform(scaleX: 59.5, y: 66.9375))
+            .cropped(to: CGRect(x: 0, y: 0, width: 5712, height: 4284))
+        try engine.context.writeJPEGRepresentation(of: image, to: source, colorSpace: FilterEngine.photoSpace)
+        for format in [ExportOptions.PhotoFormat.jpeg, .heic] {
+            let processor = PhotoProcessor()
+            var settings = FilterSettings(preset: .natural)
+            settings.analysis = try await processor.analyze(source)
+            let output = try await processor.export(source, settings: settings, format: format)
+            defer { TemporaryFiles.remove(output) }
+            XCTAssertEqual(CIImage(contentsOf: output)?.extent.size, CGSize(width: 5712, height: 4284))
+        }
+    }
+
     /// The capture time zone and the camera survive the export, so Photos files the result by the original.
     /// Location is left out on purpose (README).
     func testExportKeepsTimeZoneAndCameraButNotLocation() async throws {

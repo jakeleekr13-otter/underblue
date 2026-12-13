@@ -33,8 +33,8 @@ struct Failure: Error, Codable, Sendable, Equatable {
         case .invalidOutput: String(localized: "The exported file didn’t pass our quality checks. Nothing was saved.")
         case .trialUnavailable: String(localized: "Trial access couldn’t be checked securely. Unlock your iPhone and try again.")
         case .storeUnavailable: String(localized: "The App Store couldn’t complete this request. Check your connection and try again.")
-        case .memoryPressure: String(localized: "Memory is low. Try a smaller photo or a lower video resolution.")
-        case .thermal: String(localized: "Your iPhone needs to cool down before exporting. Wait a moment and try again.")
+        case .memoryPressure: String(localized: "Memory is low. Close other apps, reopen UnderBlue, and keep it on screen while you try again.")
+        case .thermal: String(localized: "Your iPhone needs to cool down before exporting. Close other apps, wait a moment and try again.")
         case .restorationFallback: String(localized: "Depth-aware restoration was unavailable, so UnderBlue used its standard correction.")
         }
     }

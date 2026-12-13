@@ -330,8 +330,10 @@ final class FilterEngine: Sendable {
         return wide.outputImage?.cropped(to: image.extent)
     }
 
-    /// Pixel count above which a render is cut into pieces (materializedIfLarge). 20 and 24 MP stay one graph.
-    static let materializeAbove = 30_000_000
+    /// Pixel count above which a render is cut into pieces (materializedIfLarge). 30 MP until 13 Dec 2026. A 24.5 MP photo,
+    /// the usual iPhone size, needed 275 to 344 MB for one tile, above Core Image's 256 MB limit, so it was not saved
+    /// (iPhone 17). 12 MP stays one graph. Video frames are 4K at most, so they are never cut.
+    static let materializeAbove = 15_000_000
     /// `image` rendered once into a half-float buffer in working values, when it is larger than `above`; the stages after
     /// it read the buffer. At 48 MP the whole chain of wide blurs needed about 400 MB of intermediates for one tile, above
     /// Core Image's 256 MB limit, and the export failed (iPhone 17, 26 Oct 2026). Cut once, before the sharpening, each
@@ -351,6 +353,8 @@ final class FilterEngine: Sendable {
             do { _ = try context.startTask(toRender: origin, to: destination).waitUntilCompleted(); return true } catch { return false }
         }
         guard rendered else { return image }
+        // The render's working memory stays in the context, up to gigabytes, and the next render needs its own.
+        if w * h > Self.materializeAbove { context.clearCaches() }
         return CIImage(bitmapData: data, bytesPerRow: w * 8, size: CGSize(width: w, height: h), format: .RGBAh, colorSpace: nil)
             .transformed(by: CGAffineTransform(translationX: e.minX, y: e.minY))
     }

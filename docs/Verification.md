@@ -314,7 +314,7 @@ Still open:
 
 Found in the checks before 1.1.20. iPhone 17, iOS 27.2, Debug builds. The code of 1.1.19 fails in the same way.
 
-The 24.5 and 28 MP photos were made from a 48 MP iPhone 15 Pro Max photo with ImageIO, with the gain map kept. An original 24 MP iPhone photo was not tested.
+The 24.5 and 28 MP photos were made from a 48 MP iPhone 15 Pro Max photo with ImageIO, with the gain map kept. Jake then saved a 24 MP photo by hand on the iPhone 17 (13 Dec 2026, a build with the fix).
 
 | Photo | 1.1.19 code | 1.1.20 |
 |---|---|---|

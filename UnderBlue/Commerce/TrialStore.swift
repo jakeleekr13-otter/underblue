@@ -101,73 +101,30 @@ protocol TrialPersistence {
 struct KeychainTrialPersistence: TrialPersistence {
     let service: String
     init(service: String = "com.underblue.trial.v1") { self.service = service }
-    /// On the Mac the item lives in the data protection keychain, as on iOS. The legacy file keychain ties an item to
-    /// the app's code signature and can ask the user for their password after an update. A Mac item from 1.0.3 or
-    /// earlier is moved over on the first read. Without the entitlement it needs (errSecMissingEntitlement), the
-    /// legacy keychain stays in use, so the trial keeps working. 12 Dec 2026, not run on a Mac yet.
-    private func query(dataProtection: Bool) -> [String: Any] {
-        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                kSecAttrAccount as String: "local-trial", kSecAttrSynchronizable as String: false]
-        #if os(macOS)
-        if dataProtection { q[kSecUseDataProtectionKeychain as String] = true }
-        #endif
-        return q
+    private var query: [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+         kSecAttrAccount as String: "local-trial", kSecAttrSynchronizable as String: false]
     }
-    private var usesDataProtection: Bool {
-        #if os(macOS)
-        true
-        #else
-        false
-        #endif
-    }
-    private func copy(dataProtection: Bool) -> (OSStatus, Data?) {
-        var q = query(dataProtection: dataProtection)
+    func read() throws -> TrialState {
+        var q = query
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: CFTypeRef?
         let status = SecItemCopyMatching(q as CFDictionary, &result)
-        return (status, result as? Data)
-    }
-    private func decode(_ status: OSStatus, _ data: Data?) throws -> TrialState {
         if status == errSecItemNotFound { return TrialState() }
-        guard status == errSecSuccess, let data, let state = try? JSONDecoder().decode(TrialState.self, from: data) else {
-            throw UnderBlueError.trialUnavailable
-        }
-        return state
-    }
-    func read() throws -> TrialState {
-        guard usesDataProtection else { let (status, data) = copy(dataProtection: false); return try decode(status, data) }
-        let (status, data) = copy(dataProtection: true)
-        if status == errSecMissingEntitlement { let (legacy, old) = copy(dataProtection: false); return try decode(legacy, old) }
-        guard status == errSecItemNotFound else { return try decode(status, data) }
-        // Nothing in the data protection keychain yet: move a legacy item over, if there is one.
-        let (legacy, old) = copy(dataProtection: false)
-        let state = try decode(legacy, old)
-        if legacy == errSecSuccess, (try? store(state, dataProtection: true)) != nil {
-            SecItemDelete(query(dataProtection: false) as CFDictionary)
-        }
+        guard status == errSecSuccess, let data = result as? Data,
+              let state = try? JSONDecoder().decode(TrialState.self, from: data) else { throw UnderBlueError.trialUnavailable }
         return state
     }
     func write(_ state: TrialState) throws {
-        do {
-            try store(state, dataProtection: usesDataProtection)
-        } catch KeychainWriteError.missingEntitlement {
-            try store(state, dataProtection: false)
-        }
-    }
-    private enum KeychainWriteError: Error { case missingEntitlement }
-    private func store(_ state: TrialState, dataProtection: Bool) throws {
         let data = try JSONEncoder().encode(state)
         let attributes: [String: Any] = [kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
-        let base = query(dataProtection: dataProtection)
-        var status = SecItemUpdate(base as CFDictionary, attributes as CFDictionary)
+        let status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
-            var q = base
+            var q = query
             attributes.forEach { q[$0.key] = $0.value }
-            status = SecItemAdd(q as CFDictionary, nil)
-        }
-        if status == errSecMissingEntitlement, dataProtection { throw KeychainWriteError.missingEntitlement }
-        guard status == errSecSuccess else { throw UnderBlueError.trialUnavailable }
+            guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else { throw UnderBlueError.trialUnavailable }
+        } else if status != errSecSuccess { throw UnderBlueError.trialUnavailable }
     }
 }
 

@@ -41,15 +41,39 @@ actor VideoExporter {
     private let logger = Logger(subsystem: "com.underblue.app", category: "video-performance")
     #endif
 
-    init(diagnostics: DiagnosticRecorder? = nil, removesParticles: Bool = false) {
+    /// Tests set this to make every audio track fail after its first sample.
+    private let audioFault: Failure?
+
+    init(diagnostics: DiagnosticRecorder? = nil, removesParticles: Bool = false, audioFault: Failure? = nil) {
         self.diagnostics = diagnostics
         self.removesParticles = removesParticles
+        self.audioFault = audioFault
     }
+
+    /// The audio error that stopped the writer. One per export: an exporter can run more than one.
+    private final class AudioStop { var error: (any Error)? }
 
     func export(url: URL, metadata: VideoMetadata, settings: FilterSettings, options: ExportOptions,
                 restorationAnalysis: VideoRestorationAnalysis? = nil, pause: ExportPause? = nil,
                 rotation: VideoRotation = .none,
                 progress: @escaping @Sendable (Double) async -> Void) async throws -> VideoExportResult {
+        let audioStop = AudioStop()
+        do {
+            return try await write(url: url, metadata: metadata, settings: settings, options: options,
+                                   restorationAnalysis: restorationAnalysis, pause: pause, rotation: rotation,
+                                   audioStop: audioStop, progress: progress)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            // A failed audio track stops the writer, and the video loop then sees only a stopped writer. Report the cause.
+            throw audioStop.error ?? error
+        }
+    }
+
+    private func write(url: URL, metadata: VideoMetadata, settings: FilterSettings, options: ExportOptions,
+                       restorationAnalysis: VideoRestorationAnalysis?, pause: ExportPause?, rotation: VideoRotation,
+                       audioStop: AudioStop,
+                       progress: @escaping @Sendable (Double) async -> Void) async throws -> VideoExportResult {
         let interval = signposter.beginInterval("Video export")
         let startedAt = Date()
         defer { signposter.endInterval("Video export", interval) }
@@ -169,13 +193,17 @@ actor VideoExporter {
                     while let sample = try await audioSource.next() {
                         try Task.checkCancellation()
                         if sample.sampleCount > 0 { try await audioSink.append(sample) }
+                        if let audioFault { throw audioFault }
                     }
                     audioSink.finish()
                 } catch {
                     // A track that stops without finish() leaves the writer waiting for it to interleave, and the video
                     // append and the buffer pool wait with it: the export never ends. Stopping the writer makes the
-                    // video loop fail at its next status check; the error is read from this task's value.
-                    if writer.status == .writing { writer.cancelWriting() }
+                    // video loop fail at its next status check; export() then reports the error kept here.
+                    if writer.status == .writing {
+                        if !(error is CancellationError) { audioStop.error = error }
+                        writer.cancelWriting()
+                    }
                     throw error
                 }
             })

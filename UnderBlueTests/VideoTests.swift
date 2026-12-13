@@ -241,6 +241,21 @@ final class VideoTests: XCTestCase {
         XCTAssertEqual(dateValue, date)
         XCTAssertNil(writtenPlace)
     }
+    /// A failed audio track ends the export with its own error. It used to hang, then to report a general error.
+    func testAudioFailureEndsTheExportWithItsOwnError() async throws {
+        let url = try fixture("trial_12seconds")
+        let metadata = try await MediaInspector().inspect(url)
+        XCTAssertEqual(metadata.audioTrackCount, 1)
+        let fault = Failure(kind: .unreadable, domain: "AudioTest", code: 7)
+        do {
+            let result = try await VideoExporter(audioFault: fault).export(url: url, metadata: metadata, settings: .init(), options: .init()) { _ in }
+            TemporaryFiles.remove(result.url)
+            XCTFail("The export should fail")
+        } catch {
+            XCTAssertEqual((error as? Failure)?.domain, "AudioTest", "Got \(error)")
+            XCTAssertEqual((error as? Failure)?.code, 7)
+        }
+    }
     func testMidExportCancellationCleansPartialFile() async throws {
         let url = try fixture("trial_12seconds")
         let metadata = try await MediaInspector().inspect(url)

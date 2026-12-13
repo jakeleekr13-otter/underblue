@@ -48,6 +48,7 @@ Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shippe
 | 4.3 | Smaller lift on translucent parts (fins) | Jake: on hold until a real photo shows it. | [ManualSubject](ManualSubject.md) |
 | 4.4 | VoiceOver way to pick a subject | Not designed. | [ManualSubject](ManualSubject.md) |
 | 4.5 | Labs orb switch: export takes longer when on | After the 48 MP fix: 4.2-4.4 s off, 5.1-5.8 s on (20 MP). Not explained. Labs only, off by default. | [Verification](Verification.md) |
+| 4.6 | Save a 48 MP photo when the iPhone has little free memory, instead of a message (Jake, 13 Dec 2026) | Three methods tried, none saves below about 2 GB free. Next idea: more cuts before the final render. | [Verification](Verification.md) |
 
 ## 5. Waiting for a decision
 

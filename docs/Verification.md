@@ -339,6 +339,24 @@ Still open:
 - Jake (26 Oct 2026): the ProRAW and batch checks are accepted as open. No sample or device run is planned.
 - Preview of a 48 MP photo: not checked (it renders a 1600 px copy, below the cut threshold).
 - Probe: `UnderBlueTests/PhotoCostProbeTests.swift`; inputs in Documents/cost-in and cost-48 on the device.
+- The 3/4 memory limit was not run on a device. Check that 48 MP photos saved one after another do not show the low-memory message when it is not needed.
+
+### Saving a 48 MP photo with less memory (tried 13 Dec 2026, not adopted)
+
+Jake wants a large photo to save even when memory is low. No way was found yet. One real 48 MP photo, Debug builds.
+
+Where the memory goes (Mac with 16 GB, three photos, two runs each): the first buffer render adds 4.2 to 4.6 GB. The buffer is 390 MB. The rest is Core Image working memory.
+
+| Method | Mac | iPhone 17 |
+|---|---|---|
+| Normal export | Peak +5.2 to 5.8 GB | Saved from 2015 MB free, killed at 1760 MB and below |
+| Core Image memory target, 384 to 2048 MB | Same total peak. 128 MB fails | Only with strips: killed at 1508 and 1012 MB |
+| Strips into a mapped file | No gain | Killed at 1508 and 1012 MB |
+| Strips written to a file and read back in tiles | 24.4 s against 10.0 s. 50% of the values change, at most 19 levels. Cause not known | Both buffer renders pass, down to 759 MB. The final render is killed at 1510, 1014 and 759 MB |
+
+With less free memory, the iPhone render uses less: 2513 MB, then 1989 and 1602 MB.
+
+Next idea, not tried: more cuts before the final render.
 
 ## Labs: remove backscatter spots (26 Oct 2026, branch `restoration-experiments`)
 

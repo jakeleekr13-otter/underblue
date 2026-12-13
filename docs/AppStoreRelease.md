@@ -391,6 +391,17 @@ The complete English and Korean descriptions, promotional text, keywords and rev
   - Korean comparison guide title and H1: "수중 사진 보정 앱 추천·비교 (2026)".
   - Proposed store copy (Korean and US names, subtitles, keywords) is in `AppStoreMetadata.md`, "Proposed store copy". Not entered in App Store Connect.
   - Indexing requests for the changed landing roots and the Korean comparison guide are still to do in Search Console.
+- 13 Dec 2026 check (`enheart.me` Domain property):
+  - Sitemap `underblue.enheart.me/sitemap.xml`: "Success", 56 pages, last read 9 Dec.
+  - Performance, 14 Nov to 11 Dec, page filter `underblue.enheart.me`: 5 clicks, 140 impressions, CTR 3.6%, average position 14. Impressions were 0 on each day from 2 to 11 Dec. All 5 clicks went to the app comparison guide (es 3, en 1, ja 1).
+  - Page indexing, whole domain (it includes other sites): 64 indexed, 41 "Crawled - currently not indexed", 19 "Discovered - currently not indexed".
+- 13 Dec 2026, download buttons (`underblue-support` a4c434b, `underblue-site` 9e4d45c; deployed, Jake asked for it):
+  - Before: the landing hero had no App Store badge, and guides had one only at the end.
+  - Now: the badge is under the landing lead text, and each guide has a short download card after the intro. The Mac guide links the Mac app.
+  - Live check with curl: the 6 landing pages and the 6 comparison guides show the new buttons.
+  - URL Inspection before the requests: all 6 landing roots read "URL is not on Google", "Crawled - currently not indexed". On 7 Dec, `/`, `/ko/`, `/zh-hans/` and `/zh-hant/` were indexed. The Korean comparison guide read "URL is unknown to Google".
+  - `/ko/`: last crawl 23 Nov, crawl and indexing allowed, Google chose this URL as the canonical.
+  - Indexing requested for the 6 landing roots and the Korean comparison guide, all "Indexing requested".
 - Bing Webmaster Tools:
   - Both `https://jakeleekr13-otter.github.io/underblue-support/` and `https://jakeleekr13-otter.github.io/` are added as sites.
   - Neither site has `BingSiteAuth.xml` or a `msvalidate.01` meta tag. How they were verified is not recorded.

@@ -310,6 +310,40 @@ Still open:
 - Cost on the iPhone: one more 320 px render per scene and settings. Check the first preview frame and a slider drag on a clip with several scenes.
 - A seagrass clip: the plants should move no more than on the photo path.
 
+## 24 MP photos were not saved on the iPhone (found and fixed 13 Dec 2026)
+
+Found in the checks before 1.1.20. iPhone 17, iOS 27.2, Debug builds. The code of 1.1.19 fails in the same way.
+
+The 24.5 and 28 MP photos were made from a 48 MP iPhone 15 Pro Max photo with ImageIO, with the gain map kept. An original 24 MP iPhone photo was not tested.
+
+| Photo | 1.1.19 code | 1.1.20 |
+|---|---|---|
+| 12 MP HEIC, SDR and HDR | Saved | Saved |
+| 24.5 MP JPEG and HEIC, no HDR | Not saved: "memory requirement of 279031824 too big" | Saved |
+| 24.5 MP HEIC with HDR | Not saved: 344 MB needed | Saved, SDR and HDR |
+| 48 MP HEIC with HDR | Not saved | Saved, SDR and HDR |
+| 48 MP JPEG with HDR | Saved, but the gain map was empty. Black on an HDR screen | Saved, the map is right |
+| 20 MP ARW | unmeasured in this run | Saved in about 3 s |
+
+Why: one tile needed more than Core Image's 256 MB limit. Core Image then writes a log line and leaves that part empty, or the save fails. The output check only looked for a gain map, not at its content.
+
+Fix, for photos above 15 MP (it was 30 MP):
+- The source is decoded into a buffer first. Finishing is cut in two. The result is rendered into a buffer before the file is written.
+- The correction's buffers are freed before the write. Core Image's caches are freed after each buffer.
+- After an HDR save, the mean HDR brightness must be above 20% of the SDR one. If not, the photo is saved as SDR.
+- A higher Core Image memory limit was tried. It fixed the 48 MP JPEG and broke 12 to 28 MP, also on the Mac. Not used.
+
+The Mac saved all sizes with the old code too.
+
+Free memory at the start (the rest was filled with random bytes; one run each, final code):
+
+| Photo | Saved | App ended |
+|---|---|---|
+| 24.5 MP | 1315 MB | none seen |
+| 48 MP | 2630 MB; HDR also from 2300 MB | unmeasured below 2300 MB |
+
+An earlier version of the fix ended the app at 2300 MB (48 MP). So the stop stays at 56 bytes per pixel: 1307 MB at 24.5 MP, 2605 MB at 48 MP. Before it, the app frees its caches and waits up to 15 s. Eight photos in a row (48 and 24.5 MP mixed) were saved with no message.
+
 ## 48 MP photos failed to export on the iPhone (found and fixed 26 Oct 2026)
 
 Measured on the iPhone 17 (iOS 27), Release build, with an 8064 × 6048 JPEG. It is IMG_7400 scaled up, so a synthetic file.
@@ -326,11 +360,11 @@ Causes and fixes:
 2. Even then, the full chain of wide blurs needed about 400 MB of intermediates for one tile at 48 MP. Each half of finishing alone fits. Fix: above 30 MP, finishing renders its image once into a half-float buffer before the sharpening (`FilterEngine.materializedIfLarge`).
    - Against the uncut render (Mac, threshold lowered to 1 MP, p1-p4): about 8-9% of pixels move by 1 level, 3 or more on at most 0.04%, 5 or more on 0-324 of 2.76 M pixels, mostly near the edges.
    - A 32-bit buffer was closer (largest difference 1-4), but the app was killed for memory at 48 MP. Three cut points instead of one: same differences, more memory.
-   - Photos up to 30 MP keep the uncut render.
+   - Photos up to 30 MP keep the uncut render. (15 MP since 13 Dec 2026, see above.)
 3. After one 48 MP export the memory stayed up, and the next export was killed ("signal kill"). Fix: the synchronous part of the export runs in its own `autoreleasepool`.
 - Result: 48 MP exports twice in a row, 7.5 s and 6.9 s; peak +2.7 GB; footprint after about 1.7 GB.
 
-4. Real 48 MP photos (`DeveloperMedia/licese-free-images/48mp/`, iPhone 16 Pro and 15 Pro Max, Wikimedia Commons): the second photo in a row was killed. After an export the footprint stays at 1.6-2.0 GB for about a second, and the next 48 MP export (peak +2.7 GB) went over the limit. `clearCaches` alone freed 5-50 MB. Fix: before an export above 30 MP, wait (at most 3 s) until free memory covers 56 bytes per pixel, and clear the caches after it. Since 12 Dec 2026: when free memory is still far below that after the wait, the export stops with the low-memory message instead of starting a render that would get the app ended. This stop is iPhone only since 13 Dec 2026: macOS swaps to disk, so a Mac save goes on. The limit is three quarters since 13 Dec 2026 (first one half). iPhone 17, one 48 MP photo, Debug build, one run per level: saved with 3179, 2510 and 2015 MB free; killed with 1760, 1508, 1506 and 1000 MB. Three quarters is 1953 MB at 48 MP. Other sizes and iPhones are not measured. The restoration path also no longer builds the plain correction it does not use, which above 30 MP rendered the photo once more at full size.
+4. Real 48 MP photos (`DeveloperMedia/licese-free-images/48mp/`, iPhone 16 Pro and 15 Pro Max, Wikimedia Commons): the second photo in a row was killed. After an export the footprint stays at 1.6-2.0 GB for about a second, and the next 48 MP export (peak +2.7 GB) went over the limit. `clearCaches` alone freed 5-50 MB. Fix: before an export above 30 MP, wait (at most 3 s) until free memory covers 56 bytes per pixel, and clear the caches after it. Since 12 Dec 2026: when free memory is still far below that after the wait, the export stops with the low-memory message instead of starting a render that would get the app ended. This stop is iPhone only since 13 Dec 2026: macOS swaps to disk, so a Mac save goes on. The limits are in the 24 MP section above. The restoration path also no longer builds the plain correction it does not use, which above 30 MP rendered the photo once more at full size.
 - Result, three real 48 MP photos back to back, twice each: JPEG 7.0-14.6 s, HEIC with HDR 11.2-20.0 s (the MPO photo with a gain map is the slowest). All passed. The later exports include up to 3 s of waiting.
 
 Still open:
@@ -339,7 +373,6 @@ Still open:
 - Jake (26 Oct 2026): the ProRAW and batch checks are accepted as open. No sample or device run is planned.
 - Preview of a 48 MP photo: not checked (it renders a 1600 px copy, below the cut threshold).
 - Probe: `UnderBlueTests/PhotoCostProbeTests.swift`; inputs in Documents/cost-in and cost-48 on the device.
-- The 3/4 memory limit was not run on a device. Check that 48 MP photos saved one after another do not show the low-memory message when it is not needed.
 
 ### Saving a 48 MP photo with less memory (tried 13 Dec 2026, not adopted)
 
@@ -355,6 +388,8 @@ Where the memory goes (Mac with 16 GB, three photos, two runs each): the first b
 | Strips written to a file and read back in tiles | 24.4 s against 10.0 s. 50% of the values change, at most 19 levels. Cause not known | Both buffer renders pass, down to 759 MB. The final render is killed at 1510, 1014 and 759 MB |
 
 With less free memory, the iPhone render uses less: 2513 MB, then 1989 and 1602 MB.
+
+These runs used the code before the 24 MP fix above.
 
 Next idea, not tried: more cuts before the final render.
 

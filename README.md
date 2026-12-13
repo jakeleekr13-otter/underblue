@@ -4,11 +4,10 @@ Native iPhone and Mac underwater photo/video filters, targeting **iOS 26+** and 
 
 Open **UnderBlue.xcodeproj**, select the **UnderBlue** scheme and an iPhone simulator, then Run. For a physical iPhone, select your development team under Signing & Capabilities.
 
-## Release state (App Store lookup, 10 Dec 2026)
+## Release state (App Store Connect API, 13 Dec 2026)
 
-- iPhone 1.1.18 (24), released 9 Dec 2026.
-- Mac 1.0.2 (3), released 8 Dec 2026. The Mac app is a separate purchase (`docs/MacApp.md`).
-- In App Review since 10 Dec 2026: iPhone 1.1.19 (25) and Mac 1.0.3 (4).
+- Live: iPhone 1.1.19 (25) and Mac 1.0.3 (4). The Mac app is a separate purchase (`docs/MacApp.md`).
+- In App Review since 13 Dec 2026: iPhone 1.1.20 (26) and Mac 1.0.4 (5).
 - Store text goes in through the App Store Connect API: `scripts/asc_store_text.py`.
 - Release records: [AppStoreRelease](docs/AppStoreRelease.md), [MacAppStoreRelease](docs/MacAppStoreRelease.md). Open work: [Roadmap](docs/Roadmap.md).
 

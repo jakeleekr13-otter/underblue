@@ -235,6 +235,22 @@ Search position of the iPhone app, 13 Dec 2026 (iTunes Search API; the order in 
 
 Ratings (iTunes lookup, 13 Dec 2026): Korea 6 ratings, average 5. US, Japan, Taiwan, China, Spain and Mexico: 0.
 
+## What's New (1.1.20)
+
+Jake, 13 Dec 2026: say only that usability and stability improved. Mac 1.0.4 uses the same note.
+
+**English:** Improved usability and stability.
+
+**Korean:** 사용성과 안정성을 개선했습니다.
+
+**Japanese:** 使いやすさと安定性を改善しました。
+
+**Simplified Chinese:** 改进了易用性和稳定性。
+
+**Traditional Chinese:** 改善了易用性與穩定性。
+
+**Spanish (Spain):** Mejoras de usabilidad y estabilidad.
+
 ## What's New (1.1.19)
 
 The general note, as in 1.1.18. The changes are listed in `AppStoreRelease.md`. Entered with `scripts/asc_store_text.py --platform ios`.

@@ -5414,43 +5414,43 @@
         }
       }
     },
-    "Memory is low. Try a smaller photo or a lower video resolution." : {
+    "Memory is low. Close other apps, reopen UnderBlue, and keep it on screen while you try again." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Memory is low. Try a smaller photo or a lower video resolution."
+            "value" : "Memory is low. Close other apps, reopen UnderBlue, and keep it on screen while you try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Queda poca memoria. Prueba con una foto más pequeña o una resolución de vídeo más baja."
+            "value" : "Queda poca memoria. Cierra otras apps, vuelve a abrir UnderBlue y mantenla en pantalla al intentarlo de nuevo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メモリが不足しています。小さい写真または低いビデオ解像度でお試しください。"
+            "value" : "メモリが不足しています。ほかのアプリを終了してUnderBlueを開き直し、画面に表示したままもう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "메모리가 부족합니다. 더 작은 사진이나 낮은 동영상 해상도를 사용해 보세요."
+            "value" : "메모리가 부족합니다. 다른 앱을 종료하고 UnderBlue를 다시 연 뒤, 화면에 켜 둔 채로 시도하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内存不足。请尝试较小的照片或较低的视频分辨率。"
+            "value" : "内存不足。请关闭其他 App，重新打开 UnderBlue，并让它保持在屏幕上再试一次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "記憶體不足。請嘗試較小的照片或較低的影片解析度。"
+            "value" : "記憶體不足。請關閉其他 App，重新開啟 UnderBlue，並讓它保持在螢幕上再試一次。"
           }
         }
       }
@@ -9557,43 +9557,43 @@
         }
       }
     },
-    "Your iPhone needs to cool down before exporting. Wait a moment and try again." : {
+    "Your iPhone needs to cool down before exporting. Close other apps, wait a moment and try again." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your iPhone needs to cool down before exporting. Wait a moment and try again."
+            "value" : "Your iPhone needs to cool down before exporting. Close other apps, wait a moment and try again."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El iPhone necesita enfriarse antes de exportar. Espera un momento y vuelve a intentarlo."
+            "value" : "El iPhone necesita enfriarse antes de exportar. Cierra otras apps, espera un momento y vuelve a intentarlo."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "書き出す前にiPhoneを冷ます必要があります。しばらくしてからもう一度お試しください。"
+            "value" : "書き出す前にiPhoneを冷ます必要があります。ほかのアプリを終了し、しばらくしてからもう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내보내기 전에 iPhone을 식혀야 합니다. 잠시 후 다시 시도하세요."
+            "value" : "내보내기 전에 iPhone을 식혀야 합니다. 다른 앱을 종료하고 잠시 후 다시 시도하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone 需要冷却后才能导出。请稍后重试。"
+            "value" : "iPhone 需要冷却后才能导出。请关闭其他 App，稍后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iPhone 需要冷卻後才能匯出。請稍後再試一次。"
+            "value" : "iPhone 需要冷卻後才能匯出。請關閉其他 App，稍後再試一次。"
           }
         }
       }

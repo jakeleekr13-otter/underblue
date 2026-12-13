@@ -268,38 +268,47 @@ actor PhotoProcessor {
                 rotation: VideoRotation = .none) async throws -> URL {
         try Task.checkCancellation()
         let original = try open(url)
+        // A large photo needs free memory of about 56 bytes per pixel (largeExportBytesPerPixel). The previous export's memory
+        // can take seconds to come back; the next 48 MP export, started at once, was killed for memory (iPhone 17,
+        // 26 Oct 2026). So free what this processor keeps, and wait for the rest.
+        let pixels = Int(original.extent.width) * Int(original.extent.height)
+        if pixels > FilterEngine.materializeAbove {
+            let needed = UInt64(pixels) * Self.largeExportBytesPerPixel
+            if VideoExporter.availableMemoryBytes() < needed { clearCaches() }
+            #if os(iOS)
+            for _ in 0..<150 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
+            // Still too little: the render would end the app with no message. Say so instead.
+            if VideoExporter.availableMemoryBytes() < needed { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
+            #else
+            // macOS swaps to disk instead of ending the app, so the save goes on after 3 s (Jake, 13 Dec 2026).
+            for _ in 0..<30 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
+            #endif
+        }
         // A RAW is decoded once into a buffer, and the correction reads that. With the RAW decode inside the render,
         // a 20 MP ARW (RX100 V, 5472 x 3648) failed on the iPhone 17: "failure to allocate intermediate"
-        // (8 Dec 2026). It is below FilterEngine.materializeAbove, so nothing else cut the render.
+        // (8 Dec 2026). So a RAW of any size is decoded first.
         let isRAW = UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true
-        let source = isRAW ? engine.materializedIfLarge(engine.sdr(original), above: 0) : engine.sdr(original)
+        // So is every large photo since 13 Dec 2026: a 48 MP HEIC failed the same way, and a 24.5 MP export used less memory.
+        let source = engine.materializedIfLarge(engine.sdr(original), above: isRAW ? 0 : FilterEngine.materializeAbove)
         let plan = try await plan(for: url, source: source, subjects: subjects)
         // The rest runs synchronously in its own autorelease pool. Core Image's objects (and the big buffers a 48 MP render
         // holds) were otherwise freed only later, so the next export started 2.4 GB higher and was killed for memory
         // (iPhone 17, 26 Oct 2026).
-        // A very large photo needs about 56 bytes per pixel at its peak (+2.7 GB at 48 MP). The previous export's memory
-        // comes back about a second after it ends; the next 48 MP export, started at once, was killed for memory
-        // (iPhone 17, 26 Oct 2026). So wait for it, at most 3 s, then clear Core Image's caches afterwards.
-        let pixels = Int(source.extent.width) * Int(source.extent.height)
-        if pixels > FilterEngine.materializeAbove {
-            let needed = UInt64(pixels) * Self.largeExportBytesPerPixel
-            for _ in 0..<30 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
-            // Far short after the wait (a 100 MP photo needs about 5.6 GB): the render would only get the app ended
-            // for memory, with no message. Say so instead. A smaller shortfall goes ahead: with less free memory the
-            // render also uses less. iPhone 17, 48 MP (needed 2604 MB), 13 Dec 2026, one run each: saved with 2015 MB
-            // free, killed with 1760 MB. Three quarters is 1953 MB, between the two.
-            // iPhone only (Jake, 13 Dec 2026): macOS swaps to disk instead of ending the app, so there the save goes on.
-            #if os(iOS)
-            if VideoExporter.availableMemoryBytes() < needed / 4 * 3 { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
-            #endif
-        }
         defer { if pixels > FilterEngine.materializeAbove { engine.context.clearCaches() } }
         return try autoreleasepool {
-            let chosen = Self.settings(settings, for: subjects) { engine.analyze(source, subjects: $0) }
-            // The turn comes before the watermark, so the mark sits in the corner of the turned photo.
-            let corrected = rotation.apply(processed(cleaned(source, source: source, url: url, settings: chosen, plan: plan),
-                                                     settings: chosen, plan: plan))
-            let image = watermark ? Watermark.apply(to: corrected) : corrected
+            // In a pool and a closure of its own: the correction's buffers (780 MB at 48 MP) are freed before the file is written.
+            let image = autoreleasepool { () -> CIImage in
+                let chosen = Self.settings(settings, for: subjects) { engine.analyze(source, subjects: $0) }
+                // The turn comes before the watermark, so the mark sits in the corner of the turned photo.
+                let corrected = rotation.apply(processed(cleaned(source, source: source, url: url, settings: chosen, plan: plan),
+                                                         settings: chosen, plan: plan))
+                let marked = watermark ? Watermark.apply(to: corrected) : corrected
+                // The gain map needs the whole photo in one piece. With the correction still in that render, a 48 MP photo got
+                // an empty map and was black on an HDR screen, with only a Core Image log line (iPhone 17, 13 Dec 2026). So the
+                // result of a large photo is rendered into a buffer first. A higher memory limit instead broke 12 to 28 MP.
+                // SDR too: with 1308 MB free, a 24.5 MP photo was saved only this way.
+                return engine.materializedIfLarge(marked)
+            }
             // The SDR image in the file is the normal export. The HDR version (PhotoHDR) becomes its gain map.
             var hdr: CIImage?
             if keepHDR, original.contentHeadroom > 1 {
@@ -308,31 +317,50 @@ actor PhotoProcessor {
                 else { throw UnderBlueError.exportFailed }
                 hdr = expanded
             }
-            let target = try TemporaryFiles.makeExportURL(extension: format.fileExtension)
-            do {
-                var options: [CIImageRepresentationOption: Any] = [Self.quality: 1.0]
-                if let hdr { options[.hdrImage] = hdr }
-                let tagged = image.settingProperties(Self.metadata(from: url))
-                switch format {
-                case .jpeg:
-                    try engine.context.writeJPEGRepresentation(of: tagged, to: target, colorSpace: FilterEngine.photoSpace, options: options)
-                case .heic:
-                    try engine.context.writeHEIF10Representation(of: tagged, to: target, colorSpace: FilterEngine.photoSpace, options: options)
-                }
+            let tagged = image.settingProperties(Self.metadata(from: url))
+            guard let hdr else { return try write(tagged, hdr: nil, format: format) }
+            // An SDR photo is better than none, or than a black one.
+            do { return try write(tagged, hdr: hdr, format: format) } catch {
                 try Task.checkCancellation()
-                try Self.check(target, format: format, size: image.extent.size, hdr: hdr != nil)
-                return target
-            } catch { TemporaryFiles.remove(target); throw error }
+                return try write(tagged, hdr: nil, format: format)
+            }
         }
     }
 
+    private func write(_ image: CIImage, hdr: CIImage?, format: ExportOptions.PhotoFormat) throws -> URL {
+        let target = try TemporaryFiles.makeExportURL(extension: format.fileExtension)
+        do {
+            var options: [CIImageRepresentationOption: Any] = [Self.quality: 1.0]
+            if let hdr { options[.hdrImage] = hdr }
+            switch format {
+            case .jpeg:
+                try engine.context.writeJPEGRepresentation(of: image, to: target, colorSpace: FilterEngine.photoSpace, options: options)
+            case .heic:
+                try engine.context.writeHEIF10Representation(of: image, to: target, colorSpace: FilterEngine.photoSpace, options: options)
+            }
+            try Task.checkCancellation()
+            try Self.check(target, format: format, size: image.extent.size, hdr: hdr != nil, context: engine.context)
+            return target
+        } catch { TemporaryFiles.remove(target); throw error }
+    }
+
     private static let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-    /// Peak memory of a photo export above FilterEngine.materializeAbove, per pixel (48 MP, iPhone 17, 26 Oct 2026).
+    /// Free memory that a photo export above FilterEngine.materializeAbove needs, per pixel: 1307 MB at 24.5 MP, 2605 MB at
+    /// 48 MP. iPhone 17, Debug build, 13 Dec 2026: 24.5 MP was saved with 1301 MB free. 48 MP was saved with 2600 MB and
+    /// ended the app with 2300 MB. A fresh app has about 3100 MB.
     static let largeExportBytesPerPixel: UInt64 = 56
+
+    private static func mean(_ image: CIImage, _ context: CIContext) -> Float {
+        let average = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: image, kCIInputExtentKey: CIVector(cgRect: image.extent)])
+        guard let output = average?.outputImage else { return 0 }
+        var pixel = [Float](repeating: 0, count: 4)
+        context.render(output, toBitmap: &pixel, rowBytes: 16, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBAf, colorSpace: FilterEngine.workingSpace)
+        return (pixel[0] + pixel[1] + pixel[2]) / 3
+    }
 
     /// A file reaches the user only if it opens at full size in the chosen format. HEIC must hold 10 bits,
     /// and an HDR export its gain map with headroom above SDR white.
-    private static func check(_ url: URL, format: ExportOptions.PhotoFormat, size: CGSize, hdr: Bool) throws {
+    private static func check(_ url: URL, format: ExportOptions.PhotoFormat, size: CGSize, hdr: Bool, context: CIContext) throws {
         guard let file = CGImageSourceCreateWithURL(url as CFURL, nil), CGImageSourceGetCount(file) == 1,
               CGImageSourceGetType(file) as String? == format.type.identifier,
               let decoded = CGImageSourceCreateImageAtIndex(file, 0, nil),
@@ -341,8 +369,13 @@ actor PhotoProcessor {
         else { throw UnderBlueError.invalidOutput }
         guard hdr else { return }
         guard CGImageSourceCopyAuxiliaryDataInfoAtIndex(file, 0, kCGImageAuxiliaryDataTypeISOGainMap) != nil,
-              let expanded = CIImage(contentsOf: url, options: [.expandToHDR: true]), expanded.contentHeadroom > 1
+              let expanded = CIImage(contentsOf: url, options: [.expandToHDR: true]), expanded.contentHeadroom > 1,
+              let base = CIImage(contentsOf: url)
         else { throw UnderBlueError.invalidOutput }
+        // An empty gain map has headroom too, but the photo is black on an HDR screen. So compare the mean brightness.
+        // A nearly black photo says nothing.
+        let sdrMean = mean(base, context), hdrMean = mean(expanded, context)
+        guard sdrMean < 0.001 || hdrMean > sdrMean * 0.2 else { throw UnderBlueError.invalidOutput }
     }
 
     /// Orientation is baked into the pixels, so it is written as 1. The source's capture details are kept: EXIF

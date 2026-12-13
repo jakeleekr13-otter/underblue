@@ -3,16 +3,30 @@
 Created: 2026-10-20. Updated: 2026-10-20 (later the same day). The Mac app is built; see [MacApp.md](MacApp.md) for the state. This file is stage 8 of that plan.
 It is based on [AppStoreRelease.md](AppStoreRelease.md) and [AppStoreMetadata.md](AppStoreMetadata.md) (iOS).
 
-## Current release: Mac 1.0.3 (build 4), 10 Dec 2026
+## Current release: Mac 1.0.4 (build 5), 13 Dec 2026
+
+- Uploaded on 13 Dec 2026, as iPhone 1.1.20 (26). Submitted for App Review the same day through the App Store Connect API. Jake asked for it. State right after: `WAITING_FOR_REVIEW`. It is released automatically after approval.
+- What's New is the only new store text. All other fields, the screenshots and the review contact equal 1.0.3 (API, 13 Dec 2026).
+- Archive: `~/Library/Developer/Xcode/Archives/2026-12-13/UnderBlue Mac 1.0.4 (5).xcarchive`. Checked: app and share extension are both 1.0.4 (5); arm64; sandbox and App Group; dSYMs for both. `scripts/check_hardening.sh`: PASS.
+- New since 1.0.3: the capture details in photos and videos, 10-bit SDR video, and the new render of photos above 15 MP, as on the iPhone.
+- The trial stays in the keychain that 1.0.3 uses. A move to the data protection keychain was taken out before the release. Only the App Store build has the right it needs (`com.apple.application-identifier`), so it could not be tested.
+- Tests (13 Dec 2026): Mac 32 passed, 2 skipped, 0 failed.
+
+## Mac 1.0.3 (build 4), 10 Dec 2026 (history)
+
+Live on 13 Dec 2026 (API: `READY_FOR_DISTRIBUTION`).
+
 
 - 1.0.3 (4) was uploaded to App Store Connect on 10 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). The upload succeeded and was processing.
 - Submitted for App Review by Jake on 10 Dec 2026. State on 10 Dec 2026: `WAITING_FOR_REVIEW` (App Store Connect API).
 - Archive: `~/Library/Developer/Xcode/Archives/2026-12-10/UnderBlue Mac 1.0.3 (4).xcarchive`. Checked: app and share extension are both 1.0.3 (4); arm64; both sandboxed with the App Group `M3HJ7YK7N7.group.com.underblue.mac`; `en`, `es`, `ja`, `ko`, `zh-Hans`, `zh-Hant` in the app; dSYMs for both. `scripts/check_hardening.sh`: PASS.
 - New since 1.0.2: the release hardening (no visible change) and the shorter Help guide.
-- Store text: the Mac record gets Korean, Japanese, Simplified Chinese, Traditional Chinese and Spanish (Spain). See "Store text (1.0.3)" below.
+- Store text: the Mac record gets Korean, Japanese, Simplified Chinese, Traditional Chinese and Spanish (Spain). See "Store text (1.0.4)" below.
 - Tests (10 Dec 2026): Mac 32 run, 2 skipped, 0 failed.
 
-## Store text (1.0.3)
+## Store text (1.0.4)
+
+Only What's New changes. The other fields stay as approved for 1.0.3. The script reads them from here.
 
 Approved by Jake on 10 Dec 2026 ("do it all").
 
@@ -160,16 +174,16 @@ Pruébala gratis con marca de agua de UnderBlue: 3 exportaciones de fotos y, des
 
 UnderBlue está pensada para los recuerdos del buceo recreativo. No es una herramienta científica de medición del color ni de corrección de color profesional.
 
-### What's New (1.0.3)
+### What's New (1.0.4)
 
-Same general note as iPhone 1.1.18 (`AppStoreMetadata.md`).
+Same note as iPhone 1.1.20 (`AppStoreMetadata.md`).
 
-- English: Improved performance and stability.
-- Korean: 성능과 안정성을 높였습니다.
-- Japanese: パフォーマンスと安定性を向上しました。
-- Simplified Chinese: 提升了性能和稳定性。
-- Traditional Chinese: 提升了效能與穩定性。
-- Spanish (Spain): Mejoras de rendimiento y estabilidad.
+- English: Improved usability and stability.
+- Korean: 사용성과 안정성을 개선했습니다.
+- Japanese: 使いやすさと安定性を改善しました。
+- Simplified Chinese: 改进了易用性和稳定性。
+- Traditional Chinese: 改善了易用性與穩定性。
+- Spanish (Spain): Mejoras de usabilidad y estabilidad.
 
 ### Promotional text
 

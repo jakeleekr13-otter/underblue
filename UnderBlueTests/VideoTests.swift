@@ -1,4 +1,5 @@
 import XCTest
+import os
 import AVFoundation
 import CoreImage
 @testable import UnderBlue
@@ -311,6 +312,41 @@ final class VideoTests: XCTestCase {
         XCTAssertEqual(resumed.frames, plain.frames)
         XCTAssertEqual(resumed.metadata.duration, plain.metadata.duration, accuracy: 0.001)
         XCTAssertTrue(pause.wasPaused)
+    }
+    /// At critical heat the export says that it waits. If the app leaves the screen meanwhile, it stays paused after the
+    /// phone has cooled, and writes every frame once the app is back.
+    func testHeatWaitTellsTheUserAndKeepsThePause() async throws {
+        // The heat is read every 30 frames, so the clip must be longer than that.
+        let url = try fixture("trial_12seconds")
+        let metadata = try await MediaInspector().inspect(url)
+        let heat = OSAllocatedUnfairLock(initialState: ProcessInfo.ThermalState.nominal)
+        let notices = OSAllocatedUnfairLock(initialState: [Bool]())
+        let pause = ExportPause(), progress = ProgressLog()
+        let task = Task {
+            try await VideoExporter(thermalState: { heat.withLock { $0 } })
+                .export(url: url, metadata: metadata, settings: .init(), options: .init(), pause: pause, cooling: { waiting in
+                    notices.withLock { $0.append(waiting) }
+                    guard waiting else { return }
+                    // The app leaves the screen, then the phone cools.
+                    pause.isPaused = true
+                    heat.withLock { $0 = .nominal }
+                }) { value in
+                    if await progress.values.isEmpty { heat.withLock { $0 = .critical } }
+                    await progress.add(value)
+                }
+        }
+        for _ in 0..<200 where notices.withLock({ $0.isEmpty }) { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(notices.withLock { $0 }, [true])
+        let atWait = await progress.values
+        try await Task.sleep(for: .seconds(2.5))
+        let later = await progress.values
+        XCTAssertEqual(later, atWait, "The export rendered frames while the app was off the screen")
+        XCTAssertEqual(notices.withLock { $0 }, [true])
+        pause.isPaused = false
+        let result = try await task.value
+        defer { TemporaryFiles.remove(result.url) }
+        XCTAssertEqual(notices.withLock { $0 }, [true, false])
+        XCTAssertEqual(result.metadata.duration, metadata.duration, accuracy: 0.04)
     }
     /// The background task cancels an export that still waits when iOS is about to suspend the app.
     func testCancellationWhilePausedLeavesNoPartialOutput() async throws {

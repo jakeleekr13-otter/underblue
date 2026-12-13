@@ -287,7 +287,10 @@ actor PhotoProcessor {
             // Far short after the wait (a 100 MP photo needs about 5.6 GB): the render would only get the app ended
             // for memory, with no message. Say so instead. A small shortfall still goes ahead, as before, because
             // the 56 bytes per pixel is a measured peak with headroom.
+            // iPhone only (Jake, 13 Dec 2026): macOS swaps to disk instead of ending the app, so there the save goes on.
+            #if os(iOS)
             if VideoExporter.availableMemoryBytes() < needed / 2 { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
+            #endif
         }
         defer { if pixels > FilterEngine.materializeAbove { engine.context.clearCaches() } }
         return try autoreleasepool {

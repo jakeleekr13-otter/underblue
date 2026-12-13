@@ -9065,6 +9065,47 @@
         }
       }
     },
+    "Waiting for your iPhone to cool down. The export will continue on its own." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for your iPhone to cool down. The export will continue on its own."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando a que el iPhone se enfríe. La exportación continuará sola."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhoneが冷めるのを待っています。書き出しは自動的に再開します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone이 식기를 기다리는 중입니다. 내보내기는 자동으로 계속됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待 iPhone 冷却。导出将自动继续。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待 iPhone 冷卻。匯出會自動繼續。"
+          }
+        }
+      }
+    },
     "Waiting for memory" : {
       "extractionState" : "manual",
       "localizations" : {

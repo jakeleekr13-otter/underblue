@@ -96,6 +96,10 @@ final class EditorModel {
     var proReason: String?
     private let backgroundTask = BackgroundTask()
     private var exportPause = ExportPause()
+    /// The video export waits for the iPhone to cool. The progress card says so.
+    private(set) var exportCooling = false
+    /// This export waited for heat at least once, so its speed says nothing about the next one.
+    private var exportCooled = false
     private var cancellationNotice = String(localized: "Export cancelled")
     var completedURL: URL?
     /// Set by a save to Photos: the next notice to close may ask for a rating (ReviewPrompt).
@@ -380,6 +384,7 @@ final class EditorModel {
         cancelEstimates()
         exporting = true
         progress = 0
+        exportCooled = false
         stopClip(rewind: false)
         player?.pause()
         optionsDismissing = showExportOptions
@@ -395,7 +400,7 @@ final class EditorModel {
         exportTask = Task {
             var reserved = false
             defer {
-                exporting = false; exportTask = nil
+                exporting = false; exportTask = nil; exportCooling = false
                 backgroundTask.end()
             }
             do {
@@ -410,11 +415,12 @@ final class EditorModel {
                 if let metadata {
                     let result = try await video.export(url: media.url, metadata: metadata, settings: chosenSettings,
                                                         options: chosenOptions, restorationAnalysis: videoAnalysis, pause: pause,
-                                                        rotation: rotation) { value in
+                                                        rotation: rotation,
+                                                        cooling: { await self.updateCooling($0) }) { value in
                         await self.updateProgress(value)
                     }
                     output = result.url
-                    recordSpeed(result, options: chosenOptions, metadata: metadata, settings: chosenSettings, paused: pause.wasPaused)
+                    recordSpeed(result, options: chosenOptions, metadata: metadata, settings: chosenSettings, paused: pause.wasPaused || exportCooled)
                 } else {
                     try StorageCheck.require(bytes: 100_000_000)
                     output = try await photos.export(media.url, settings: chosenSettings, keepHDR: chosenOptions.range == .hdr,
@@ -492,6 +498,10 @@ final class EditorModel {
         #endif
     }
     private func updateProgress(_ value: Double) { progress = value }
+    private func updateCooling(_ waiting: Bool) {
+        exportCooling = waiting
+        if waiting { exportCooled = true }
+    }
     // MARK: Subjects
 
     /// Semi-auto: finds the subject groups once, then shows the picker. A photo with none stays in Auto.

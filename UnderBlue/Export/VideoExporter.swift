@@ -43,8 +43,12 @@ actor VideoExporter {
 
     /// Tests set this to make every audio track fail after its first sample.
     private let audioFault: Failure?
+    /// The device heat. Tests pass their own.
+    private let thermalState: @Sendable () -> ProcessInfo.ThermalState
 
-    init(diagnostics: DiagnosticRecorder? = nil, removesParticles: Bool = false, audioFault: Failure? = nil) {
+    init(diagnostics: DiagnosticRecorder? = nil, removesParticles: Bool = false, audioFault: Failure? = nil,
+         thermalState: @escaping @Sendable () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState }) {
+        self.thermalState = thermalState
         self.diagnostics = diagnostics
         self.removesParticles = removesParticles
         self.audioFault = audioFault
@@ -53,15 +57,17 @@ actor VideoExporter {
     /// The audio error that stopped the writer. One per export: an exporter can run more than one.
     private final class AudioStop { var error: (any Error)? }
 
+    /// `cooling` gets true when the export starts to wait for the device to cool, and false when it goes on.
     func export(url: URL, metadata: VideoMetadata, settings: FilterSettings, options: ExportOptions,
                 restorationAnalysis: VideoRestorationAnalysis? = nil, pause: ExportPause? = nil,
                 rotation: VideoRotation = .none,
+                cooling: (@Sendable (Bool) async -> Void)? = nil,
                 progress: @escaping @Sendable (Double) async -> Void) async throws -> VideoExportResult {
         let audioStop = AudioStop()
         do {
             return try await write(url: url, metadata: metadata, settings: settings, options: options,
                                    restorationAnalysis: restorationAnalysis, pause: pause, rotation: rotation,
-                                   audioStop: audioStop, progress: progress)
+                                   audioStop: audioStop, cooling: cooling, progress: progress)
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -72,12 +78,12 @@ actor VideoExporter {
 
     private func write(url: URL, metadata: VideoMetadata, settings: FilterSettings, options: ExportOptions,
                        restorationAnalysis: VideoRestorationAnalysis?, pause: ExportPause?, rotation: VideoRotation,
-                       audioStop: AudioStop,
+                       audioStop: AudioStop, cooling: (@Sendable (Bool) async -> Void)?,
                        progress: @escaping @Sendable (Double) async -> Void) async throws -> VideoExportResult {
         let interval = signposter.beginInterval("Video export")
         let startedAt = Date()
         defer { signposter.endInterval("Video export", interval) }
-        guard ProcessInfo.processInfo.thermalState != .critical else { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
+        guard thermalState() != .critical else { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
         try Task.checkCancellation()
         let hdr = options.range == .hdr
         // The look is SDR only for now (docs/LUTPresets.md, L6).
@@ -227,17 +233,19 @@ actor VideoExporter {
             // Out of the foreground: no new GPU or encoder work. On an iPhone 17 the same writer went on after 16 s
             // in the background; after iOS suspended the app it had failed with -11847. While a 4K export waits, the
             // free memory comes back from 2132 to about 3200 MB within 5 s; clearCaches made no difference (31 Oct 2026).
-            while pause?.isPaused == true { try await Task.sleep(for: .milliseconds(50)) }
             // Critical heat mid-export: wait for the phone to cool, up to a minute, instead of throwing away the frames
             // already written. A new export is still refused at critical (above). Not measured on a device.
-            if frames % 30 == 0 {
-                var cooled = 0
-                while ProcessInfo.processInfo.thermalState == .critical {
-                    guard cooled < Self.thermalWaitSeconds else { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
-                    try await Task.sleep(for: .seconds(1))
-                    cooled += 1
-                }
+            // Both waits share one loop: the app can leave the screen during the heat wait, so the pause is read again.
+            var cooled = 0
+            while true {
+                while pause?.isPaused == true { try await Task.sleep(for: .milliseconds(50)) }
+                guard frames % 30 == 0, thermalState() == .critical else { break }
+                guard cooled < Self.thermalWaitSeconds else { throw Failure(kind: .thermal, domain: "UnderBlue", code: 0) }
+                if cooled == 0 { await cooling?(true) }
+                try await Task.sleep(for: .seconds(1))
+                cooled += 1
             }
+            if cooled > 0 { await cooling?(false) }
             guard writer.status == .writing, reader.status != .failed else { throw writer.error ?? reader.error ?? UnderBlueError.exportFailed }
             // Read until a frame is ready: up to 4 at the start, while the filter fills its look-ahead.
             // The end of the source flushes the filter.

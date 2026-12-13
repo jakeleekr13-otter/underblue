@@ -28,7 +28,7 @@ This is aligned with Apple's guidance to use Unified Logging with privacy contro
 | Low storage | Ask the user to free space | Check before import and export; remove incomplete files |
 | Photos permission denied | Explain how to enable add-only access | Keep the validated export so saving can be retried |
 | Memory warning | Explain that memory is low | Cancel an active export and clean the partial file |
-| Critical thermal state | Ask the user to let the iPhone cool | Refuse a new export. A running export pauses at the next frame checkpoint until the state drops, and stops after 60 s (12 Dec 2026, not measured) |
+| Critical thermal state | Ask the user to let the iPhone cool | Refuse a new export. A running export pauses at the next frame checkpoint until the state drops, and stops after 60 s. The iPhone progress card says that it waits. If the app leaves the screen meanwhile, the export stays paused until it is back (13 Dec 2026; tested with a set heat state, not on a hot iPhone) |
 | Playback failure | Show one actionable alert and a Retry Preview control | Pause repeated preview rendering; aggregate repeated diagnostics |
 | Purchase cancellation | No error alert | Never unlock Pro and never retry automatically |
 | Pending purchase | Explain that approval is pending | Transaction updates unlock Pro only after verification |

@@ -1,6 +1,6 @@
 # UnderBlue roadmap
 
-Status: draft, updated 10 Dec 2026. Nothing here is decided unless a line says "Jake".
+Status: draft, updated 13 Dec 2026. Nothing here is decided unless a line says "Jake".
 
 This page only collects open work. Each row points to the document that holds the details.
 

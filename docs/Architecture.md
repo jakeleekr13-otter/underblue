@@ -77,7 +77,7 @@ The exporter reads sequentially, renders into a reusable writer pixel-buffer poo
 
 For HDR→SDR, AVAssetReaderVideoCompositionOutput uses an explicitly Rec.709 Apple composition with sourceTrackIDForFrameTiming, preserving variable timing. This avoids the direct PQ decoder-to-BGRA transfer failure observed on the simulator. The editor uses the same Apple SDR composition policy before shared filtering.
 
-Since 12 Dec 2026 (code review, not yet run on a device or simulator) every export is written as 10-bit 4:2:0 HEVC Main10, SDR included, and `OutputValidator` requires 10 bits for SDR too. An SDR source is still decoded to 8-bit BGRA. An HDR source exported as SDR comes out of the composition as 10-bit Rec.709 YUV instead of BGRA, which the simulator check above has not covered yet.
+Since 12 Dec 2026 every export is written as 10-bit 4:2:0 HEVC Main10, SDR included, and `OutputValidator` requires 10 bits for SDR too. An SDR source is still decoded to 8-bit BGRA. An HDR source exported as SDR comes out of the composition as 10-bit Rec.709 YUV instead of BGRA. `HDRTests`, `VideoTests` and `VideoPreviewExportMatchTests` pass with it on the simulator (13 Dec 2026). It has not been run on a device.
 
 For HDR, decode stays in native 10-bit YUV. HLG stays HLG; PQ stays PQ. Pixel buffers and writer settings agree on transfer function, Rec.2020 primaries/matrix and HEVC Main10. HDR dynamic metadata insertion/preservation is disabled because pixel processing changes the image. Intermediate buffers are not converted to 8-bit. Automated tests verify that encoded highlights still exceed SDR reference white, not just that the container carries HDR flags.
 

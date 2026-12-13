@@ -285,11 +285,12 @@ actor PhotoProcessor {
             let needed = UInt64(pixels) * Self.largeExportBytesPerPixel
             for _ in 0..<30 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
             // Far short after the wait (a 100 MP photo needs about 5.6 GB): the render would only get the app ended
-            // for memory, with no message. Say so instead. A small shortfall still goes ahead, as before, because
-            // the 56 bytes per pixel is a measured peak with headroom.
+            // for memory, with no message. Say so instead. A smaller shortfall goes ahead: with less free memory the
+            // render also uses less. iPhone 17, 48 MP (needed 2604 MB), 13 Dec 2026, one run each: saved with 2015 MB
+            // free, killed with 1760 MB. Three quarters is 1953 MB, between the two.
             // iPhone only (Jake, 13 Dec 2026): macOS swaps to disk instead of ending the app, so there the save goes on.
             #if os(iOS)
-            if VideoExporter.availableMemoryBytes() < needed / 2 { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
+            if VideoExporter.availableMemoryBytes() < needed / 4 * 3 { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
             #endif
         }
         defer { if pixels > FilterEngine.materializeAbove { engine.context.clearCaches() } }

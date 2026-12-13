@@ -18,7 +18,8 @@ iPhone and Mac 1.0.4 (5) together (`MacAppStoreRelease.md`).
   - A video export waits up to 60 s for a hot iPhone, and says so.
   - The batch files stay while a photo is open in full screen. A memory warning does not cancel a photo save. The preview keeps its size when the controls scroll.
 - Tests (13 Dec 2026): iOS unit 344 passed, 15 skipped; iOS UI 16 passed, 2 skipped; no failure. `PurchaseTests` and `LocalizedScreenshotTests` not run. On an iPhone 17: photo, HDR and video tests, large photos, low memory, a 20 MP ARW.
-- Not checked: an original 24 MP iPhone photo, a hot iPhone, and other iPhone models.
+- Jake saved a 24 MP photo by hand on the iPhone 17 (13 Dec 2026, a build with the same photo code).
+- Not checked: a hot iPhone, and other iPhone models.
 
 ## iPhone 1.1.19 (build 25), 10 Dec 2026 (history)
 

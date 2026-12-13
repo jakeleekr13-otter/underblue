@@ -196,12 +196,44 @@ Competitor names seen on 12 Dec 2026: AquaColorFix "Underwater Color Correction"
 
 - **Proposed Korean name:** UnderBlue - 수중 사진·영상 색보정 (24 characters)
 - **Proposed Korean subtitle:** 파랗게 나온 다이빙 사진 색 복원 (18 characters)
-- **Proposed Korean keywords:** 스쿠버,스노클링,프리다이빙,필터,바다,산호,색감,수중촬영,동영상,보정앱 (99 bytes). Words already in the name and subtitle (수중, 사진, 영상, 색보정, 다이빙, 복원) are left out, because the store already indexes them.
+- **Proposed Korean keywords:** 스쿠버,스노클링,프리다이빙,필터,수중촬영,다이브플러스,아쿠아컬러픽스,aquacolorfix,dive+ (118 bytes; the live list is 124 bytes). Words already in the name and subtitle (수중, 사진, 영상, 색보정, 다이빙, 복원) are left out, because the store already indexes them.
 - **Proposed English (U.S.) name:** UnderBlue - Underwater Color (28 characters). US searches spell "color".
 - **Proposed English (U.S.) subtitle:** Fix blue dive photos & videos (29 characters)
-- **Proposed English (U.S.) keywords:** scuba,snorkel,diving,correction,editor,filter,restore,reef,coral,ocean,green,red,marine,sea,4k,hdr (98 bytes). Words in the name and subtitle (underwater, color, photo, video, dive, fix, blue) are left out.
+- **Proposed English (U.S.) keywords:** scuba,snorkel,diving,correction,editor,filter,restore,reef,aquacolorfix,dive+,diveplus,seareal (94 bytes). Words in the name and subtitle (underwater, color, photo, video, dive, fix, blue) are left out.
 - **Proposed Mac subtitle:** Batch underwater color fix (26 characters; only the spelling changes)
-- Marketing, support and privacy URLs still point to the github.io copy. With the next version, they can point to https://underblue.enheart.me (same paths).
+- Marketing URLs point to https://underblue.enheart.me in all six languages (API, 13 Dec 2026). The support URL still points to the github.io copy.
+
+### Added 13 Dec 2026
+
+Read from the App Store Connect API on 13 Dec 2026:
+
+- The Korean name and subtitle fields are in English. This confirms the 12 Dec note.
+- iPhone promotional text was empty in all six languages. On the Mac, only English has it.
+- The live keywords hold names of other apps (iPhone in all six languages, Mac in English). Apple's keyword rule does not allow this, but the versions passed App Review. Jake, 13 Dec 2026: keep them.
+- The live iPhone Korean keywords are 124 bytes. Apple's help page says the limit is 100 bytes.
+
+Other languages: keep the live keywords and names. One subtitle changes.
+
+- **Spanish subtitle:** Color para fotos submarinas (27 characters)
+- **iPhone promotional text:** set on the live 1.1.19 on 13 Dec 2026 (Jake asked for it), from the six lines in "Positioning". Read back: all six match. It does not need a new version. Names, subtitles and keywords do.
+
+Search position of the iPhone app, 13 Dec 2026 (iTunes Search API; the order in the App Store app can differ):
+
+| Country | Search | Position |
+|---|---|---|
+| US | underwater photo | 34 of 91 |
+| US | underwater color correction | not in 82 results |
+| Korea | 수중 사진 | 6 of 34 |
+| Korea | 다이빙 사진 보정 | 5 of 11 |
+| Japan | 水中写真 | 4 of 55 |
+| Japan | 水中写真 補正 | 3 of 16 |
+| Taiwan | 水下照片 | 4 of 13 |
+| Taiwan | 潛水 照片 | 1 of 15 |
+| China | 水下照片 | 5 of 15 |
+| China | 潜水 调色 | 6 of 11 |
+| Spain | fotos submarinas | 6 of 25 |
+
+Ratings (iTunes lookup, 13 Dec 2026): Korea 6 ratings, average 5. US, Japan, Taiwan, China, Spain and Mexico: 0.
 
 ## What's New (1.1.19)
 

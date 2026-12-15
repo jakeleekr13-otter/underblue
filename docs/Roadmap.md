@@ -1,14 +1,14 @@
 # UnderBlue roadmap
 
-Status: draft, updated 13 Dec 2026. Nothing here is decided unless a line says "Jake".
+Status: draft, updated 15 Dec 2026. Nothing here is decided unless a line says "Jake".
 
 This page only collects open work. Each row points to the document that holds the details.
 
 Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026). He reports a problem when he finds one.
 
-## Where we are (App Store Connect API, 13 Dec 2026)
+## Where we are (App Store Connect API, 15 Dec 2026)
 
-- iPhone 1.1.19 (25) and Mac 1.0.3 (4) are live. iPhone 1.1.20 (26) and Mac 1.0.4 (5) were submitted on 13 Dec 2026 ([AppStoreRelease](AppStoreRelease.md)).
+- iPhone 1.1.20 (26) and Mac 1.0.4 (5) are live (`READY_FOR_SALE`). Both were submitted on 13 Dec 2026 ([AppStoreRelease](AppStoreRelease.md)).
 - iPhone 1.1.18 (24) is on the App Store, released 9 Dec 2026 at 17:20 UTC. New: batch Save All goes on after memory warnings; landscape side panel in batch.
 - Mac 1.0.2 (3) is on the App Store, released 8 Dec 2026 at 18:26 UTC.
 - 10 Dec 2026: Mac 1.0.3 (4) submitted (hardening, store text in six languages). iPhone 1.1.19 (25) submitted (rating prompt from the 3rd save, kernel renames, shorter Help guide).
@@ -21,11 +21,11 @@ Device checks and reviews that wait for Jake are not listed (Jake, 12 Nov 2026).
 
 ## 2. Mac app (released; open follow-ups)
 
-Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shipped without the hardening. It is built for the next Mac build (row 2.1).
+Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shipped without the hardening. Mac 1.0.3 (4) shipped with it (row 2.1).
 
 | # | Work | State | Source |
 |---|---|---|---|
-| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | In Mac 1.0.3 (4), submitted 10 Dec 2026. The kernel renames apply to the iPhone build too; the reflection setting is Mac only. Mac archive: field names and metallib names 0 (`scripts/check_hardening.sh`). Class property names stay (Objective-C ivar list). | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
+| 2.1 | Hardening: archive, measure `strings`/`nm`/metallib, turn off Swift reflection names, rename Metal kernels | Done. Shipped in Mac 1.0.3 (4). The kernel renames apply to the iPhone build too; the reflection setting is Mac only. Mac archive: field names and metallib names 0 (`scripts/check_hardening.sh`). Class property names stay (Objective-C ivar list). | [MacAppStoreRelease](MacAppStoreRelease.md#hardening) |
 | 2.2 | Mac archive with the work on `main` since 1.0 (1): the new free trial, the Mac flow fixes of 4 Nov 2026, and video preview zoom | Done. Mac 1.0.1 (2), 17 Nov 2026. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.4 | Metadata parts 2 and 3, IAP display name and description | Drafts not finished. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.5 | Japanese and Chinese text: ship as is, or get a native review | Jake decides. | [MacAppStoreRelease](MacAppStoreRelease.md) |
@@ -164,7 +164,6 @@ Each row names the fact it rests on. Jake decides.
 
 | # | Idea | Basis |
 |---|---|---|
-| 10.1 | Ask for a rating sooner | In iPhone 1.1.19 (25), submitted 10 Dec 2026: from the 3rd save (Jake, 10 Dec 2026). The Mac app has no rating prompt. Before, `ReviewPrompt` waited for 10 saves. A free user gets 3 photos, then 1 a day. Ratings: Korea 6, other stores checked 0. |
 | 10.2 | Photos editing extension: correct a photo from inside the Photos app | No `PHContentEditing` code in the app. The share sheet makes a copy; an editing extension keeps one photo with an undo. Not now (Jake, 10 Dec 2026). |
 | 10.3 | Shortcuts action (App Intents): "Correct with UnderBlue" for picked photos | No `AppIntent` code in the app. Not now (Jake, 10 Dec 2026). |
 | 10.4 | LUT auto position (L5) and guard run (L4) | Open rows in [LUTPresets](LUTPresets.md). Every LUT tap now starts at the centre. |
@@ -172,15 +171,18 @@ Each row names the fact it rests on. Jake decides.
 | 10.6 | TipKit tips, shown once (Jake, 10 Dec 2026) | No tips and no first-run screen in the app. Basic tips (for example Compare, the LUT pad) go to new users only. A new-feature tip goes to every user who has not used that feature. Existing user: `AppTransaction.originalPurchaseDate` before the tips version, or `reviewPrompt.saves` > 0, or a Keychain trial record. Decide once and save it. If the check fails (offline, error), treat the user as existing. UI tests must hide tips (`Tips.hideAllTipsForTesting()`). The sandbox and TestFlight values of `AppTransaction` are not checked. |
 | 10.7 | Own watermark, Pro only (Jake, 10 Dec 2026) | From the DeepColors site (deepcolors.app, read 10 Dec 2026). There, a user adds a logo and/or a name. They set opacity, size and one of five positions. The setting is saved and goes on every export. DeepColors sells it to dive shops. UnderBlue has only its own free-trial watermark. A Pro export has none. |
 
+Done: 10.1, a rating prompt from the 3rd save. Shipped in iPhone 1.1.19 (25). The Mac app has no rating prompt.
+
 Not a candidate: an iPad app. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
 
 Not candidates, from the DeepColors site (Jake, 10 Dec 2026):
 
 - Keyframe video grading. It does not fit the direction of UnderBlue.
 - A live histogram. UnderBlue has no manual exposure or curve controls. So the user cannot act on a histogram. Look again if manual controls come.
-- Full manual grade, `.cube` LUT export, brush and gradient masks, ProRes export, more languages. The iPhone build (`TARGETED_DEVICE_FAMILY = 1`) already runs on iPad in compatibility mode.
+- Full manual grade, `.cube` LUT export, brush and gradient masks, ProRes export, more languages.
 
+## Next steps
 
-1. Next Mac build: it carries the hardening (row 2.1). Run `scripts/check_hardening.sh` on the archive before upload.
+1. Every Mac archive: run `scripts/check_hardening.sh` before upload (row 2.1).
 2. Section 3: 3.2 waits for real Log clips.
 3. Sections 4 and 5 only when a real photo or a user asks for it.

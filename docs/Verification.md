@@ -393,6 +393,73 @@ These runs used the code before the 24 MP fix above.
 
 Next idea, not tried: more cuts before the final render.
 
+### Saving a large photo with less memory, second try (15 Dec 2026, on hold)
+
+Jake (15 Dec 2026): when memory is low, save a smaller photo instead of stopping, and say so before the save starts. A Labs switch keeps the full size. The code is on branch `photo-48mp-low-memory` (ba0dd9c). It is not merged: reduced saves near the floor still ended the app.
+
+How it was measured:
+- iPhone 17, Release build with testability, `UnderBlueTests/LowMemoryExportTests` (on the branch).
+- One 48 MP JPEG (`At_London_2025_640.jpg`, 8064 × 6048), SDR JPEG out.
+- The test fills memory with random bytes until the target free memory is left, then saves. Each run is a new app process.
+- The code changed between runs. Each table names the version.
+
+Release code, with its memory stop turned off:
+
+| Free at start | Result | Peak |
+|---|---|---|
+| 2609, 2321 MB | Saved, 10 s | +2258, +2302 MB |
+| 2028, 1718 MB | App ended | unmeasured |
+
+Where the memory goes (release code, 2610 MB free, footprint at start 766 MB):
+
+| Stage | Footprint after | Note |
+|---|---|---|
+| Source buffer | 1186 MB | Half-float buffer, 390 MB |
+| First middle buffer | 1566 MB | Peak 1793 MB during the render |
+| Second middle buffer | 1948 MB | Peak 2213 MB |
+| Final render | 2350 MB | Peak 3145 MB: about 800 MB Core Image working memory plus the buffer |
+| File write | 2135 MB | Peak 2490 MB |
+
+Full size with less memory (48 MP, strips of 4 MP, about 500 rows):
+
+| Method | Result |
+|---|---|
+| Strips into memory | App ended at 2007, 1717, 1428 and 1109 MB |
+| Strips into a temporary file, `Data(contentsOf:options: .alwaysMapped)` | The file was read into memory: the source stage grew 596 MB |
+| Strips into a temporary file, mapped with `mmap` | Saved from 2002 MB in 17.7 s. A second run from 2007 MB (the Labs switch) ended the app |
+| The same, fed to Core Image tile by tile (`CIImageProvider`) | Worse: a +1350 MB peak in the middle stage. App ended at 2007 and 1428 MB |
+
+Strips change pixels (Mac, 48 MP, against the normal export):
+- The normal export is the same byte for byte from run to run.
+- 4 MP strips: 3-8% of the values differ, by at most 8 levels, spread over the photo. Strip heights of 512, 1024 and 2048 rows gave the same.
+- Core Image's own filters with strips, on their own: Gaussian blur radius 200 at most 1 level, unsharp mask at most 2, highlight/shadow at most 1. The detail steps amplify this.
+- A map of the differences shows blocks about 2016 px wide. They are Core Image's own tiles in the normal render. So the normal render has the same kind of difference.
+- Seams at the strip edges: not checked.
+
+Reduced saves (default, Labs off). Run counts come from the run logs:
+
+| Free at start | Runs | App ended | Code |
+|---|---|---|---|
+| 2006-2024 MB | 3 | 1 (37.9 MP, full decode then scaled) | Mixed |
+| 1622-1650 MB | 8 | 2 | Mixed. 7 runs with the branch code: floor 1.6 GB, strips |
+| 1430-1526 MB | 9 | 3 | Mixed |
+| 1250 MB and less | 15 | 12 | Mixed |
+
+What was learned:
+- Decoding the full photo and then scaling it costs the full decode. Decoding small with ImageIO (`CGImageSourceCreateThumbnailAtIndex`, `kCGImageSourceDecodeToHDR`) does not. On the Mac, an HDR 48 MP photo kept its headroom: 3.336 small, 3.334 full.
+- A reduced photo at 15 MP or less had no cuts. The whole correction then rendered inside the file write. The app ended there with 820 and 1180 MB free. Keeping the cuts of a large photo fixed this stage.
+- Strips cut the reduced save's peak from +788-845 MB to +364-458 MB (about 17 MP). Runs still ended: 2 of 5 with strips at 1458-1462 MB.
+- Opening a 48 MP file takes about 190 MB for a moment. A size chosen after the open fell below the size the notice had named. The branch chooses the size from the free memory before the open.
+- Almost every ended run stopped in the final render, with more than 1 GB reported free.
+- No JetsamEvent and no UnderBlue crash report was written on 15 Dec (`devicectl`, `systemCrashLogs`). So the cause of the ends is not known.
+- The test itself holds up to 2 GB of random bytes in the app. Real users run short because of other apps. This may change the result. Not checked.
+
+Still open:
+- The cause of the ends in the final render.
+- A device run where other apps fill the memory, not the test.
+- Quality: a reduced save against a full-size save (colour), an HDR reduced save on the device, and seams at the strip edges. All unmeasured.
+- The new strings are not translated. The probe marks (`PhotoProcessor.mark`) are still in the branch.
+
 ## Labs: remove backscatter spots (26 Oct 2026, branch `restoration-experiments`)
 
 What changed:

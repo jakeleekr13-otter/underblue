@@ -30,7 +30,7 @@ Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shippe
 | 2.4 | Metadata parts 2 and 3, IAP display name and description | Drafts not finished. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.5 | Japanese and Chinese text: ship as is, or get a native review | Jake decides. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 | 2.6 | Thin bright or dark lines on some edges (turtle, clownfish) | Softer since `ad6ab7f`, not gone. | [MacApp](MacApp.md) |
-| 2.7 | Memory on 8 GB Macs and long 4K video | Not measured. | [MacApp](MacApp.md) |
+| 2.7 | Memory on 8 GB Macs and long 4K video | Measured on a 16 GB Mac, 15 Dec 2026. Export peak does not grow with length: 26 s clip +2307 MB, 131 s clip +2348 MB (4K60, Release, `MemoryProfileTests`). Peak footprint about 2.4 GB. Not run on an 8 GB Mac. | [MacApp](MacApp.md) |
 | 2.8 | After the release: Mac App Store link on the website (`MAC_APP_STORE`) | Done, 17 Nov 2026. The landing pages link `id6824797138`. | [MacAppStoreRelease](MacAppStoreRelease.md) |
 
 ## 3. Video quality (after the Mac release)

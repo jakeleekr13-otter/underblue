@@ -109,7 +109,10 @@ Open items:
 - Signed-build checks: sandbox bookmark after relaunch, app group, share menu, Pro after a relaunch, Restore Purchase.
 - Photo edges: the fine detail layer still draws thin bright or dark lines on some edges (turtle, clownfish) after `ad6ab7f`. They are softer, not gone. The screenshots avoid the turtle.
 - The screenshots were taken from an unsigned Debug build of the same sources. Retake them if the release build changes the look.
-- Long 4K video and 8 GB Macs are not measured for memory.
+- Long 4K video, 15 Dec 2026 (Mac15,12, 16 GB, Release, `MemoryProfileTests.testPeakMemoryOfVideoStages`). Clips: a 26 s 4K60 clip, and the same clip joined to 131 s (`DeveloperMedia/tune/video/long4k/` on the external drive).
+  - Export peak: +2307 MB (26 s), +2348 MB (131 s). Five times the frames, 2% more memory. So export memory does not grow with length.
+  - Analysis peak: +175 MB and +171 MB.
+  - An 8 GB Mac was not tested.
 
 ## Batch engine design (stage 3)
 

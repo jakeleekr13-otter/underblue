@@ -52,6 +52,12 @@ struct BatchView: View {
                 if model.offersReview { model.offersReview = false; Task { await ReviewPrompt().askIfDue(requestReview) } }
             }
         } message: { Text(model.summary ?? "") }
+        .alert("Memory is low", isPresented: $model.reductionNotice) {
+            Button("Save All") { model.saveAll(purchases: purchases, trial: trial) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Some large photos will be saved at a smaller size. To keep the full size, close other apps and try again.")
+        }
         .alert("Couldn’t save", isPresented: Binding(get: { model.error != nil && !model.saving }, set: { if !$0 { model.error = nil } })) {
             // The message names Settings. Open it there directly (flow review 6.14, Jake 4 Nov 2026).
             if model.errorNeedsSettings, let settings = URL(string: UIApplication.openSettingsURLString) {
@@ -146,7 +152,7 @@ struct BatchView: View {
 
     private var saveSection: some View {
         VStack(spacing: 12) {
-            Button { model.saveAll(purchases: purchases, trial: trial) } label: {
+            Button { model.requestSaveAll(purchases: purchases, trial: trial) } label: {
                 Text("Save All (\(model.pendingCount))").frame(maxWidth: .infinity, minHeight: 44)
             }.buttonStyle(.borderedProminent).disabled(model.pendingCount == 0)
             if !purchases.isPro { Text("Free export with an UnderBlue watermark.").font(.footnote).foregroundStyle(.secondary) }

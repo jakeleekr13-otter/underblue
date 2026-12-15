@@ -33,6 +33,13 @@ final class FootprintSampler: Sendable {
         }.start()
     }
 
+    /// The peak since the last mark and the footprint now, in MB; the next mark starts from now.
+    func mark() -> (peak: Double, now: Double) {
+        let now = Self.footprint()
+        let highest = peak.exchange(now, ordering: .relaxed)
+        return (Double(max(highest, now)) / 1_048_576, Double(now) / 1_048_576)
+    }
+
     /// Stops the thread and returns the peak over the start, in MB.
     func end() -> Double {
         running.store(false, ordering: .relaxed)

@@ -140,6 +140,18 @@ final class BatchModel: Identifiable {
 
     /// Pro saves every photo. Without Pro, Save All runs as the free trial when the photos fit its allowance
     /// (3 welcome photos in one run, Jake 4 Nov 2026): SDR with the watermark, one free photo per saved photo.
+    /// Set when some large photos would be saved smaller because memory is low. The batch view says so before the save
+    /// starts (Jake, 15 Dec 2026).
+    var reductionNotice = false
+    /// Save All: says first when large photos would be saved smaller, then saves.
+    func requestSaveAll(purchases: PurchaseStore, trial: TrialStore) {
+        guard !saving, pendingCount > 0 else { return }
+        if items.contains(where: { $0.state != .saved && PhotoProcessor.reducedSize(for: $0.url) != nil }) {
+            reductionNotice = true
+            return
+        }
+        saveAll(purchases: purchases, trial: trial)
+    }
     func saveAll(purchases: PurchaseStore, trial: TrialStore) {
         guard !saving else { return }
         guard pendingCount > 0 else { return }

@@ -360,6 +360,11 @@ final class EditorModel {
     /// Set when a video export needs more free memory than there is now. The export view asks the user to close
     /// other apps and tap "Check again". Nothing is shown when enough memory is free.
     var memoryShortage: VideoExporter.MemoryShortage?
+    /// Set when a large photo would be saved smaller because memory is low (PhotoProcessor.reducedSize). The export view
+    /// says so before the save starts (Jake, 15 Dec 2026), and the user saves the smaller photo or cancels.
+    var photoReduction: (pixels: Int, reduced: Int)?
+    /// The smallest size the user agreed to in that notice, for the next export. Nil: no smaller photo.
+    var agreedMinimumPixels: Int?
     /// Starts the export, or asks for free memory first.
     func requestStart(purchases: PurchaseStore, trial: TrialStore) {
         guard !exporting else { return }
@@ -372,6 +377,10 @@ final class EditorModel {
             }
         }
         memoryShortage = nil
+        if media.kind == .photo, let reduced = PhotoProcessor.reducedSize(for: media.url) {
+            photoReduction = reduced
+            return
+        }
         startExport(purchases: purchases, trial: trial)
     }
     /// The "Check again" button: reads the free memory again, then starts or asks again.
@@ -392,6 +401,8 @@ final class EditorModel {
         let chosenSettings = settings
         let chosenSubjects = subjectChoice
         let chosenRotation = rotation
+        let chosenMinimum = agreedMinimumPixels
+        agreedMinimumPixels = nil
         var chosenOptions = options
         cancellationNotice = String(localized: "Export cancelled")
         let pause = ExportPause()
@@ -425,7 +436,8 @@ final class EditorModel {
                     try StorageCheck.require(bytes: 100_000_000)
                     output = try await photos.export(media.url, settings: chosenSettings, keepHDR: chosenOptions.range == .hdr,
                                                      format: chosenOptions.photoFormat, subjects: chosenSubjects,
-                                                     watermark: chosenOptions.watermark, rotation: chosenRotation)
+                                                     watermark: chosenOptions.watermark, rotation: chosenRotation,
+                                                     minimumPixels: chosenMinimum)
                 }
                 do {
                     try Task.checkCancellation()

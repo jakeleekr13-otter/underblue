@@ -81,6 +81,25 @@ actor PhotoProcessor {
     /// Camera RAW needs CIRAWFilter. On iOS, CIImage(contentsOf:) returned only the small embedded
     /// preview (1616 px long side for a 5472 px Sony ARW). The filter's default output is Apple's standard
     /// SDR rendering, upright. A RAW this device can't decode is reported as unsupported, not exported small.
+    /// The photo decoded at most `maxPixel` on its long side, for a save made smaller when memory is low. Decoding at the
+    /// small size keeps the full-size decode out of memory: with a full decode scaled down, a 48 MP photo reduced to 38 MP
+    /// ended the app with 2024 MB free (iPhone 17, 15 Dec 2026). HDR stays: on a 48 MP photo with a gain map the small
+    /// decode had headroom 3.336, the full one 3.334 (Mac).
+    func open(_ url: URL, maxPixel: CGFloat) throws -> CIImage {
+        if UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true {
+            guard let filter = CIRAWFilter(imageURL: url) else { throw UnderBlueError.unsupported }
+            let size = filter.nativeSize
+            filter.scaleFactor = Float(min(1, maxPixel / max(size.width, size.height)))
+            guard let image = filter.outputImage, image.extent.width > 0, image.extent.height > 0 else { throw UnderBlueError.unsupported }
+            return image
+        }
+        let options: [CFString: Any] = [kCGImageSourceThumbnailMaxPixelSize: maxPixel, kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                         kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceDecodeRequest: kCGImageSourceDecodeToHDR]
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let decoded = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw UnderBlueError.unreadable }
+        let image = CIImage(cgImage: decoded, options: [.expandToHDR: true])
+        return decoded.contentHeadroom > 1 ? image.settingContentHeadroom(decoded.contentHeadroom) : image
+    }
     private func openRAW(_ url: URL) throws -> CIImage {
         guard let image = CIRAWFilter(imageURL: url)?.outputImage, image.extent.width > 0, image.extent.height > 0 else {
             throw UnderBlueError.unsupported
@@ -265,31 +284,73 @@ actor PhotoProcessor {
     /// A JPEG source is already compressed, so each save must add as little loss as possible.
     func export(_ url: URL, settings: FilterSettings, keepHDR: Bool = false,
                 format: ExportOptions.PhotoFormat = .jpeg, subjects: SubjectChoice = .off, watermark: Bool = false,
-                rotation: VideoRotation = .none) async throws -> URL {
+                rotation: VideoRotation = .none, minimumPixels: Int? = nil) async throws -> URL {
         try Task.checkCancellation()
-        let original = try open(url)
-        // A large photo needs free memory of about 56 bytes per pixel (largeExportBytesPerPixel). The previous export's memory
+        // Read before the open: opening a 48 MP file took about 190 MB for a moment, so the size chosen after it fell
+        // below the one the notice before the save named (PhotoProcessor.reducedSize; iPhone 17, 15 Dec 2026).
+        let freeBeforeOpen = VideoExporter.availableMemoryBytes()
+        var original = try open(url)
+        // A large photo needs free memory of 1000 MiB plus 40 bytes per pixel (fullSizeNeed). The previous export's memory
         // can take seconds to come back; the next 48 MP export, started at once, was killed for memory (iPhone 17,
         // 26 Oct 2026). So free what this processor keeps, and wait for the rest.
         let pixels = Int(original.extent.width) * Int(original.extent.height)
+        // A caller's strip size (StripRenderTests) stays; the low-memory paths below set their own.
+        var strips = FilterEngine.stripPixels
         if pixels > FilterEngine.materializeAbove {
-            let needed = UInt64(pixels) * Self.largeExportBytesPerPixel
+            let needed = Self.fullSizeNeed(pixels)
             if VideoExporter.availableMemoryBytes() < needed { clearCaches() }
             #if os(iOS)
             for _ in 0..<150 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
-            // Still too little: the render would end the app with no message. Say so instead.
-            if VideoExporter.availableMemoryBytes() < needed { throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0) }
+            if VideoExporter.availableMemoryBytes() >= needed {
+                // Enough memory: the normal save, with or without the Labs switch.
+            } else if Self.fullSizeEnabled() {
+                // Labs (Jake, 16 Dec 2026): full size in strips instead of a smaller photo. Below about 2 GB free a 48 MP
+                // save was ended by the system in 5 of 5 runs; the switch's text says so.
+                strips = Self.fullSizeStripPixels
+            } else {
+                // Still too little: the render would end the app with no message. Save a smaller photo instead, or say so
+                // when not even the smallest size fits.
+                // A smaller photo only when the user agreed to it, and never smaller than the size the notice named
+                // (`minimumPixels`; nil: no notice was shown). Otherwise the memory message (Jake, 16 Dec 2026).
+                guard let minimumPixels,
+                      let fit = Self.exportPixels(for: pixels, free: max(freeBeforeOpen, VideoExporter.availableMemoryBytes())),
+                      fit >= minimumPixels else {
+                    throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0)
+                }
+                let side = max(original.extent.width, original.extent.height) * (Double(fit) / Double(pixels)).squareRoot()
+                original = try open(url, maxPixel: side.rounded(.down))
+                strips = Self.fullSizeStripPixels
+            }
             #else
             // macOS swaps to disk instead of ending the app, so the save goes on after 3 s (Jake, 13 Dec 2026).
             for _ in 0..<30 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
             #endif
         }
+        let failure = FilterEngine.RenderFailure()
+        let output = try await FilterEngine.$renderFailure.withValue(failure) {
+            try await FilterEngine.$stripPixels.withValue(strips) {
+                try await render(url, original: original, pixels: pixels, settings: settings, keepHDR: keepHDR, format: format,
+                                 subjects: subjects, watermark: watermark, rotation: rotation)
+            }
+        }
+        if failure.failed { TemporaryFiles.remove(output); throw UnderBlueError.exportFailed }
+        return output
+    }
+
+    /// The render and write of export, after the memory check. `original` may be the photo made smaller.
+    private func render(_ url: URL, original: CIImage, pixels: Int, settings: FilterSettings, keepHDR: Bool,
+                        format: ExportOptions.PhotoFormat, subjects: SubjectChoice, watermark: Bool,
+                        rotation: VideoRotation) async throws -> URL {
         // A RAW is decoded once into a buffer, and the correction reads that. With the RAW decode inside the render,
         // a 20 MP ARW (RX100 V, 5472 x 3648) failed on the iPhone 17: "failure to allocate intermediate"
         // (8 Dec 2026). So a RAW of any size is decoded first.
         let isRAW = UTType(filenameExtension: url.pathExtension)?.conforms(to: .rawImage) == true
         // So is every large photo since 13 Dec 2026: a 48 MP HEIC failed the same way, and a 24.5 MP export used less memory.
-        let source = engine.materializedIfLarge(engine.sdr(original), above: isRAW ? 0 : FilterEngine.materializeAbove)
+        // A large photo made smaller keeps the cuts of a large one. Without them, a 48 MP photo saved at 8.5 or 13.9 MP
+        // rendered the whole correction in the file write, and the app was ended there with 820 and 1180 MB still free
+        // (iPhone 17, 15 Dec 2026).
+        let cut = pixels > FilterEngine.materializeAbove ? 0 : FilterEngine.materializeAbove
+        let source = engine.materializedIfLarge(engine.sdr(original), above: isRAW ? 0 : cut)
         let plan = try await plan(for: url, source: source, subjects: subjects)
         // The rest runs synchronously in its own autorelease pool. Core Image's objects (and the big buffers a 48 MP render
         // holds) were otherwise freed only later, so the next export started 2.4 GB higher and was killed for memory
@@ -307,7 +368,8 @@ actor PhotoProcessor {
                 // an empty map and was black on an HDR screen, with only a Core Image log line (iPhone 17, 13 Dec 2026). So the
                 // result of a large photo is rendered into a buffer first. A higher memory limit instead broke 12 to 28 MP.
                 // SDR too: with 1308 MB free, a 24.5 MP photo was saved only this way.
-                return engine.materializedIfLarge(marked)
+                let made = engine.materializedIfLarge(marked, above: cut)
+                return made
             }
             // The SDR image in the file is the normal export. The HDR version (PhotoHDR) becomes its gain map.
             var hdr: CIImage?
@@ -345,10 +407,53 @@ actor PhotoProcessor {
     }
 
     private static let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-    /// Free memory that a photo export above FilterEngine.materializeAbove needs, per pixel: 1307 MB at 24.5 MP, 2605 MB at
-    /// 48 MP. iPhone 17, Debug build, 13 Dec 2026: 24.5 MP was saved with 1301 MB free. 48 MP was saved with 2600 MB and
-    /// ended the app with 2300 MB. A fresh app has about 3100 MB.
-    static let largeExportBytesPerPixel: UInt64 = 56
+    /// Free memory a normal full-size save above FilterEngine.materializeAbove needs: 1000 MiB plus 40 bytes per pixel, so
+    /// 1935 MiB at 24.5 MP and 2861 MiB at 48.8 MP. iPhone 17, Release, 16 Dec 2026, kernel footprint peaks over the start:
+    /// a 24.5 MP HDR HEIC used 1426 MiB and 48.8 MP HDR JPEGs 2351-2410 MiB in a fresh app, about 500 MiB plus 40 bytes per
+    /// pixel. Right after another 48 MP save, the same save peaked 64 MiB under the 3376 MiB limit (about 250 MiB more), so
+    /// the base has that margin too. The rule before (56 bytes per pixel, 1309 MiB at 24.5 MP) let a 24.5 MP save start with
+    /// 1525 MiB free, and it peaked 99 MiB under the limit. With less memory the photo is saved smaller (exportPixels).
+    static let fullSizeBaseBytes: UInt64 = 1000 << 20
+    static let fullSizeBytesPerPixel: UInt64 = 40
+    static func fullSizeNeed(_ pixels: Int) -> UInt64 { fullSizeBaseBytes + UInt64(pixels) * fullSizeBytesPerPixel }
+    /// The smallest size a large photo is reduced to when memory is low; it needs about 890 MB free. Below it, the save
+    /// stops with the memory message, as before. With the buffers between wide stages (FilterEngine.stripCut), reduced
+    /// saves finished from 913 to 2023 MB free, 48 MP SDR and HDR, JPEG and HEIC (iPhone 17, 16 Dec 2026). On 15 Dec,
+    /// before those buffers, most reduced saves below 1.6 GB free ended the app (docs/Verification.md).
+    static let smallestReducedPixels = 8_000_000
+    /// Free memory a photo made smaller needs: reducedBytesPerPixel of its own size, plus reducedMargin. iPhone 17, 48 MP
+    /// JPEG, 15 Dec 2026: reduced to 17.1 MP from 1223 MB free, it used 1185 MB at its peak (68 bytes per pixel, the open
+    /// of the file included) and was saved; the same from 1202 MB free ended the app. A 13 MP save from 1011 MB ended it.
+    static let reducedBytesPerPixel: UInt64 = 64
+    static let reducedMargin: UInt64 = 400 << 20
+    /// The pixel count a photo of `pixels` can be saved at with `free` bytes free: its own, or less when memory is low
+    /// (Jake, 15 Dec 2026: a smaller photo is better than no photo). Nil when not even smallestReducedPixels fits.
+    static func exportPixels(for pixels: Int, free: UInt64) -> Int? {
+        guard pixels > FilterEngine.materializeAbove else { return pixels }
+        let fit = free > reducedMargin ? Int((free - reducedMargin) / reducedBytesPerPixel) : 0
+        if free >= fullSizeNeed(pixels) || fit >= pixels { return pixels }
+        return fit >= smallestReducedPixels ? fit : nil
+    }
+    /// For the notice before a save (Jake, 15 Dec 2026: tell the user before the save starts): the size this photo
+    /// would be saved at now, when that is smaller than its own. iPhone only, and not with the Labs full-size save.
+    nonisolated static func reducedSize(for url: URL) -> (pixels: Int, reduced: Int)? {
+        #if os(iOS)
+        guard !fullSizeEnabled(), let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let w = properties[kCGImagePropertyPixelWidth] as? Int, let h = properties[kCGImagePropertyPixelHeight] as? Int,
+              let fit = exportPixels(for: w * h, free: VideoExporter.availableMemoryBytes()), fit < w * h else { return nil }
+        return (w * h, fit)
+        #else
+        return nil
+        #endif
+    }
+    /// The Labs switch (Help, iPhone): a large photo is always saved at full size, rendered in strips through temporary
+    /// files. Slower. iPhone 17, 48 MP JPEG, 15 Dec 2026: saved with 2002 MB free in 17.7 s; the normal render was ended
+    /// by the system at 2028 MB. With less free memory the app can still be ended (Jake accepted this for Labs).
+    static let fullSizeKey = "photoExport.fullSize"
+    nonisolated static func fullSizeEnabled(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: fullSizeKey) }
+    /// Pixels per strip of the Labs full-size save: about 500 rows at 48 MP. The only size measured on the device.
+    static let fullSizeStripPixels = 4_000_000
 
     private static func mean(_ image: CIImage, _ context: CIContext) -> Float {
         let average = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: image, kCIInputExtentKey: CIVector(cgRect: image.extent)])

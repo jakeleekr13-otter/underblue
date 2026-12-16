@@ -2831,6 +2831,47 @@
         }
       }
     },
+    "Experimental. Keeps the full size of large photos when memory is low. Slower. UnderBlue may close; if it does, reopen it or turn this off." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimental. Keeps the full size of large photos when memory is low. Slower. UnderBlue may close; if it does, reopen it or turn this off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimental. Conserva el tamaño original de las fotos grandes con poca memoria. Es más lento. UnderBlue puede cerrarse; si pasa, vuelve a abrirla o desactiva esta opción."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試験的な機能です。メモリが不足していても、大きな写真を元のサイズで保存します。時間がかかります。アプリが終了した場合は、開き直すか、この機能をオフにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "실험 기능입니다. 메모리가 부족해도 큰 사진을 원본 크기로 저장합니다. 더 느립니다. 앱이 종료되면 다시 열거나 이 기능을 끄세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实验功能。内存不足时也以原始尺寸保存大尺寸照片。速度较慢。如果 UnderBlue 关闭，请重新打开或关闭此功能。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "實驗功能。記憶體不足時也以原始尺寸儲存大尺寸照片。速度較慢。如果 UnderBlue 關閉，請重新開啟或關閉此功能。"
+          }
+        }
+      }
+    },
     "Experimental. Removes faint round spots from floating particles in the water. Photos only. Small fish may fade a little." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3979,6 +4020,88 @@
         }
       }
     },
+    "Keep full size when memory is low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep full size when memory is low"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener el tamaño original con poca memoria"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモリ不足でも元のサイズを保つ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리가 부족해도 원본 크기 유지"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存不足时保留原始尺寸"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶體不足時保留原始尺寸"
+          }
+        }
+      }
+    },
+    "Memory is low" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory is low"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poca memoria"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモリが不足しています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리가 부족합니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存不足"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記憶體不足"
+          }
+        }
+      }
+    },
     "Most photos at the same time: %lld" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4430,6 +4553,88 @@
         }
       }
     },
+    "Save All" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save All"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar todo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모두 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部儲存"
+          }
+        }
+      }
+    },
+    "Save at about %lld MP" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save at about %lld MP"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar a unos %lld MP"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "約%lld MPで保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약 %lld MP로 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以约 %lld MP 保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以約 %lld MP 儲存"
+          }
+        }
+      }
+    },
     "Save results to" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4590,6 +4795,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小檔案"
+          }
+        }
+      }
+    },
+    "Some large photos will be saved smaller. To keep the full size, reopen UnderBlue and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some large photos will be saved smaller. To keep the full size, reopen UnderBlue and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algunas fotos grandes se guardarán más pequeñas. Para conservar el tamaño original, vuelve a abrir UnderBlue e inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部の大きな写真は小さく保存されます。元のサイズで保存するには、UnderBlueを開き直してからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 큰 사진은 더 작게 저장됩니다. 원본 크기로 저장하려면 UnderBlue를 다시 연 뒤 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分大尺寸照片将以较小尺寸保存。要保留原始尺寸，请重新打开 UnderBlue 后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分大尺寸照片將以較小尺寸儲存。若要保留原始尺寸，請重新開啟 UnderBlue 後再試一次。"
           }
         }
       }
@@ -4877,6 +5123,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "點一下「匯出」，然後點一下「儲存到照片」。"
+          }
+        }
+      }
+    },
+    "This photo will be saved at about %lld MP. To keep the full %lld MP, reopen UnderBlue and try again." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This photo will be saved at about %lld MP. To keep the full %lld MP, reopen UnderBlue and try again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta foto se guardará a unos %1$lld MP. Para conservar los %2$lld MP originales, vuelve a abrir UnderBlue e inténtalo de nuevo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この写真は約%1$lld MPで保存されます。元の%2$lld MPで保存するには、UnderBlueを開き直してからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 사진은 약 %1$lld MP로 저장됩니다. 원본 %2$lld MP로 저장하려면 UnderBlue를 다시 연 뒤 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这张照片将以约 %1$lld MP 保存。要保留原始的 %2$lld MP，请重新打开 UnderBlue 后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這張照片將以約 %1$lld MP 儲存。若要保留原始的 %2$lld MP，請重新開啟 UnderBlue 後再試一次。"
           }
         }
       }

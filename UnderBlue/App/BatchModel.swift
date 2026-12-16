@@ -140,7 +140,20 @@ final class BatchModel: Identifiable {
 
     /// Pro saves every photo. Without Pro, Save All runs as the free trial when the photos fit its allowance
     /// (3 welcome photos in one run, Jake 4 Nov 2026): SDR with the watermark, one free photo per saved photo.
-    func saveAll(purchases: PurchaseStore, trial: TrialStore) {
+    /// Set when some large photos would be saved smaller because memory is low. The batch view says so before the save
+    /// starts (Jake, 15 Dec 2026).
+    var reductionNotice = false
+    /// Save All: says first when large photos would be saved smaller, then saves.
+    func requestSaveAll(purchases: PurchaseStore, trial: TrialStore) {
+        guard !saving, pendingCount > 0 else { return }
+        if items.contains(where: { $0.state != .saved && PhotoProcessor.reducedSize(for: $0.url) != nil }) {
+            reductionNotice = true
+            return
+        }
+        saveAll(purchases: purchases, trial: trial)
+    }
+    /// `allowSmaller`: the user agreed in the low-memory notice; otherwise a photo that needs a smaller save fails.
+    func saveAll(purchases: PurchaseStore, trial: TrialStore, allowSmaller: Bool = false) {
         guard !saving else { return }
         guard pendingCount > 0 else { return }
         saving = true
@@ -177,7 +190,8 @@ final class BatchModel: Identifiable {
                     try StorageCheck.require(bytes: 100_000_000)
                     // Batch has no SDR/HDR choice: HDR photos stay HDR, SDR photos stay SDR. Free exports are SDR with the mark.
                     output = try await photos.export(items[index].url, settings: settings(for: items[index]), keepHDR: !free,
-                                                     format: format, watermark: free)
+                                                     format: format, watermark: free,
+                                                     minimumPixels: allowSmaller ? PhotoProcessor.smallestReducedPixels : nil)
                 } catch is CancellationError { break } catch {
                     items[index].state = .saveFailed; failed += 1
                     await record(error, operation: .export)

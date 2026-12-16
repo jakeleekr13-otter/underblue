@@ -25,6 +25,7 @@ using namespace metal;
 #define UnderBlueVioletCalm k26
 #define UnderBlueWaterCalm k27
 #define UnderBlueWaterCore k28
+#define UnderBlueUnsharpFromBlur k29
 #define after zq01
 #define around zq02
 #define base zq03
@@ -266,6 +267,11 @@ using namespace metal;
                             smoothstep(shape.w, pale.x, min(d.r, min(d.g, d.b)) / ceiling));
     const float3 out = mix(c * (rolled / peak), float3(rolled), white);
     return all(isfinite(out)) ? float4(out, source.a) : source;
+}
+
+// An unsharp mask from a blur made elsewhere (FilterEngine.unsharp, the low-memory path): image + amount x (image - blur).
+[[stitchable]] float4 UnderBlueUnsharpFromBlur(coreimage::sample_t image, coreimage::sample_t blur, float amount) {
+    return float4(image.rgb + amount * (image.rgb - blur.rgb), image.a);
 }
 
 // Luminance-only sharpening (FilterEngine.finishing). The unsharp masks run on RGB, so they also

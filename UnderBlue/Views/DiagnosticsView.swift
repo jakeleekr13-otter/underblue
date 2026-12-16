@@ -14,6 +14,8 @@ struct DiagnosticsView: View {
     @AppStorage(SubjectPickerStore.key) private var subjectPicker = false
     /// Saved on the device, off by default (PhotoOrbs.enabledKey).
     @AppStorage(PhotoOrbs.enabledKey) private var removeOrbs = false
+    /// Saved on the device, off by default (PhotoProcessor.fullSizeKey). iPhone only: the Mac never makes a photo smaller.
+    @AppStorage(PhotoProcessor.fullSizeKey) private var fullSizePhotos = false
 
     /// The precise model's download, under the Labs switch. Nothing once it is ready.
     @ViewBuilder private var modelStatus: some View {
@@ -101,6 +103,13 @@ struct DiagnosticsView: View {
             } footer: {
                 Text("Experimental. Removes faint round spots from floating particles in the water. Photos only. Small fish may fade a little.")
             }
+            #if os(iOS)
+            Section {
+                Toggle(isOn: $fullSizePhotos) { Label("Keep full size when memory is low", systemImage: "photo.badge.checkmark") }
+            } footer: {
+                Text("Experimental. Keeps the full size of large photos when memory is low. Slower. UnderBlue may close; if it does, reopen it or turn this off.")
+            }
+            #endif
             Section {
                 Link(destination: URL(string: "mailto:\(Self.supportEmail)?subject=UnderBlue%20Support")!) {
                     Label { Text(verbatim: Self.supportEmail) } icon: { Image(systemName: "envelope") }

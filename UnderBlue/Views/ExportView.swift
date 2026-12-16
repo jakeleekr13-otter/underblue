@@ -122,7 +122,21 @@ struct ExportView: View {
             } message: {
                 Text("There isn’t enough free memory for this video. Close other apps, then choose Check again.")
             }
+            .alert("Memory is low", isPresented: Binding(get: { model.photoReduction != nil }, set: { if !$0 { model.photoReduction = nil } }),
+                   presenting: model.photoReduction) { size in
+                Button("Save at about \(Self.megapixels(size.reduced)) MP") {
+                    // "About" N MP: the save may be up to 5% smaller than the rounded size, never more.
+                    model.agreedMinimumPixels = size.reduced * 95 / 100
+                    model.photoReduction = nil
+                    model.startExport(purchases: purchases, trial: trial)
+                }
+                Button("Cancel", role: .cancel) { model.photoReduction = nil }
+            } message: { size in
+                Text("This photo will be saved at about \(Self.megapixels(size.reduced)) MP. To keep the full \(Self.megapixels(size.pixels)) MP, reopen UnderBlue and try again.")
+            }
     }
+    /// Pixels in whole megapixels, for the low-memory notice.
+    nonisolated static func megapixels(_ pixels: Int) -> Int { max(1, Int((Double(pixels) / 1_000_000).rounded())) }
     nonisolated static func photoSummary(_ options: ExportOptions) -> String {
         switch (options.range, options.photoFormat) {
         case (.sdr, .jpeg): String(localized: "Original resolution · SDR · JPEG")

@@ -173,13 +173,6 @@ final class LowMemoryExportTests: XCTestCase {
                      mb(FootprintSampler.footprint()), notice.map { "\($0.pixels) -> \($0.reduced) px" } ?? "none"))
         let sampler = FootprintSampler()
         sampler.begin()
-        PhotoProcessor.mark = { name in
-            let m = sampler.mark()
-            print(String(format: "LOWMEM stage %@: peak %.0f, kernel peak %.0f, now %.0f, free %.0f MB", name, m.peak,
-                         mb(FootprintSampler.kernelPeak()), m.now, mb(VideoExporter.availableMemoryBytes())))
-            fflush(stdout)
-        }
-        defer { PhotoProcessor.mark = nil }
         let start = Date()
         let output = try await processor.export(url, settings: settings, keepHDR: env["UB_LOW_HDR"] == "1", format: format, minimumPixels: 0)
         let peak = sampler.end()

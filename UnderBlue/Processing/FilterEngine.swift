@@ -140,10 +140,7 @@ final class FilterEngine: Sendable {
         let calm = stripCut(calmWeight ?? waterCalmWeight(image, correction: v))
         let calmed = stripCut(coresWater ? waterCore(stripCut(waterCalm(image, weight: calm, short: short)), weight: calm, short: short)
             : waterCalm(image, weight: calm, short: short))
-        FilterEngine.roiProbe?("finishing: calm weight", calm)
-        FilterEngine.roiProbe?("finishing: water calm + core", calmed)
         var corrected = colorStage(calmed, v)
-        FilterEngine.roiProbe?("finishing: colour stage", corrected)
         // Flat open water gets no rebuilt red. Video has one water colour per scene, but its sunlit
         // surface water is greener than that colour, so the hue gate took it for a subject and turned
         // it grey above a blue layer (instagram-media 2, 22 Oct 2026). A subject is not flat water, so
@@ -187,10 +184,7 @@ final class FilterEngine: Sendable {
         corrected = (shadows.outputImage ?? corrected).cropped(to: image.extent)
 
         // A very large photo is cut here: the stages before and after each fit Core Image's intermediate limit, together not.
-        FilterEngine.roiProbe?("finishing: before the cut (shadows)", corrected)
-        PhotoProcessor.mark?("before middle")
         corrected = materializedIfLarge(corrected)
-        PhotoProcessor.mark?("middle")
         let unsharpened = corrected
         for (amount, radius) in [(v.clarity, v.clarityRadius), (v.definition, v.definitionRadius)] where amount > 0 {
             if Self.stripPixels > 0 {
@@ -212,7 +206,6 @@ final class FilterEngine: Sendable {
         }
 
         corrected = stripCut(corrected)
-        FilterEngine.roiProbe?("finishing: sharpening", corrected)
         let sharpened = corrected
         // Light rays inside bright light keep their contrast (FinishingMath.lightDetail). The kernel
         // gets the blur back from an unsharp mask (sharp = pixel + (pixel - blur)), as clarity does.
@@ -276,7 +269,6 @@ final class FilterEngine: Sendable {
             }
         }
         corrected = stripCut(corrected)
-        FilterEngine.roiProbe?("finishing: light detail", corrected)
         // Fine detail: the pixel against its own small blur, on subjects only (UnderBlueDetail). The blur
         // reads a clamped image, so the border gets no dark rim. It also takes the source's own subject
         // test (calm.b): on the restored image the water beside a bright subject tested as subject, and
@@ -358,9 +350,6 @@ final class FilterEngine: Sendable {
     /// writing a photo with missing parts (Jake, 16 Dec 2026: no silent fallback). See fileBacked.
     final class RenderFailure: @unchecked Sendable { var failed = false }
     @TaskLocal static var renderFailure: RenderFailure?
-    /// Probe (StripRenderTests.testRegionOfInterestPerStage): called with stage images while the graph is built.
-    nonisolated(unsafe) static var roiProbe: ((String, CIImage?) -> Void)?
-    nonisolated(unsafe) static var roiBuffers: [CIImage] = []
     /// Low-memory path only (stripPixels above 0): a buffer between wide stages. Each stage's blurs need a margin around
     /// a strip; across more than ten stages the margins added up to the whole photo, so a strip render read every input
     /// in full (Mac, 16 Dec 2026, StripRenderTests.testRegionOfInterestPerStage). After a buffer, a stage needs only its
@@ -436,8 +425,7 @@ final class FilterEngine: Sendable {
     /// Mapped file pages are not the app's own memory: the system can drop them and read them again, so the buffer
     /// does not count toward the app's memory limit. Core Image's working memory is that of one strip.
     private func fileBacked(_ image: CIImage, width w: Int, height h: Int, rows: Int) -> CIImage? {
-        Self.roiProbe?("render of buffer \(Self.roiBuffers.count + 1) (\(w)x\(h))", image)
-        guard let url = try? TemporaryFiles.makeStripURL(), FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url) else { PhotoProcessor.mark?("  fileBacked: create failed"); return nil }
+        guard let url = try? TemporaryFiles.makeStripURL(), FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url) else { return nil }
         // Removed once mapped: the mapping keeps the data.
         defer { try? handle.close(); try? FileManager.default.removeItem(at: url) }
         let rowBytes = w * 8
@@ -455,21 +443,20 @@ final class FilterEngine: Sendable {
                 for attempt in 0..<2 {
                     if attempt > 0 { context.clearCaches(); Thread.sleep(forTimeInterval: 0.5) }
                     do { _ = try context.startTask(toRender: image, from: rect, to: destination, at: .zero).waitUntilCompleted(); return true }
-                    catch { PhotoProcessor.mark?("  strip render failed (attempt \(attempt + 1)): \(error)") }
+                    catch {}
                 }
                 return false
             }
-            guard ok else { PhotoProcessor.mark?("  fileBacked: render gave up"); return nil }
-            do { try handle.write(contentsOf: strip.prefix(rowBytes * n)) } catch { PhotoProcessor.mark?("  fileBacked: write failed: \(error)"); return nil }
+            guard ok else { return nil }
+            do { try handle.write(contentsOf: strip.prefix(rowBytes * n)) } catch { return nil }
             top -= n
         }
-        PhotoProcessor.mark?("  strips written")
         try? handle.synchronize()
         // Read through pread, not mmap: with about 15 mapped buffers per save, mmap failed with ENOMEM (no address space)
         // on a second large save in a row (iPhone 17, 16 Dec 2026). Core Image reads the rows a strip needs through a
         // CGImage over this provider (+53 MB for one strip of a 512 MB file, measured with a mapping).
         let fd = open(url.path, O_RDONLY)
-        guard fd >= 0 else { PhotoProcessor.mark?("  fileBacked: open failed \(errno)"); return nil }
+        guard fd >= 0 else { return nil }
         let length = rowBytes * h
         let reader = FileReader(fd: fd)
         var callbacks = CGDataProviderDirectCallbacks(
@@ -491,10 +478,9 @@ final class FilterEngine: Sendable {
         guard let provider = CGDataProvider(directInfo: Unmanaged.passRetained(reader).toOpaque(), size: off_t(length), callbacks: &callbacks),
               let cg = CGImage(width: w, height: h, bitsPerComponent: 16, bitsPerPixel: 64, bytesPerRow: rowBytes, space: Self.workingSpace,
                                bitmapInfo: info, provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-        else { PhotoProcessor.mark?("  fileBacked: CGImage failed"); return nil }
+        else { return nil }
         // No colour management: the buffer holds working values, as the in-memory buffer does (colorSpace nil).
         let buffer = CIImage(cgImage: cg, options: [.colorSpace: NSNull()])
-        if Self.roiProbe != nil { Self.roiBuffers.append(buffer) }
         return buffer
     }
     private func colorStage(_ image: CIImage, _ v: ColorCorrection) -> CIImage {

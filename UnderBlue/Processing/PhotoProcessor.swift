@@ -296,13 +296,11 @@ actor PhotoProcessor {
         let pixels = Int(original.extent.width) * Int(original.extent.height)
         // A caller's strip size (StripRenderTests) stays; the low-memory paths below set their own.
         var strips = FilterEngine.stripPixels
-        Self.mark?("opened")
         if pixels > FilterEngine.materializeAbove {
             let needed = Self.fullSizeNeed(pixels)
             if VideoExporter.availableMemoryBytes() < needed { clearCaches() }
             #if os(iOS)
             for _ in 0..<150 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
-            Self.mark?("waited")
             if VideoExporter.availableMemoryBytes() >= needed {
                 // Enough memory: the normal save, with or without the Labs switch.
             } else if Self.fullSizeEnabled() {
@@ -322,7 +320,6 @@ actor PhotoProcessor {
                 let side = max(original.extent.width, original.extent.height) * (Double(fit) / Double(pixels)).squareRoot()
                 original = try open(url, maxPixel: side.rounded(.down))
                 strips = Self.fullSizeStripPixels
-                Self.mark?("reduced open")
             }
             #else
             // macOS swaps to disk instead of ending the app, so the save goes on after 3 s (Jake, 13 Dec 2026).
@@ -354,10 +351,7 @@ actor PhotoProcessor {
         // (iPhone 17, 15 Dec 2026).
         let cut = pixels > FilterEngine.materializeAbove ? 0 : FilterEngine.materializeAbove
         let source = engine.materializedIfLarge(engine.sdr(original), above: isRAW ? 0 : cut)
-        Self.mark?("source")
-        FilterEngine.roiProbe?("<source>", source)
         let plan = try await plan(for: url, source: source, subjects: subjects)
-        Self.mark?("plan")
         // The rest runs synchronously in its own autorelease pool. Core Image's objects (and the big buffers a 48 MP render
         // holds) were otherwise freed only later, so the next export started 2.4 GB higher and was killed for memory
         // (iPhone 17, 26 Oct 2026).
@@ -374,10 +368,7 @@ actor PhotoProcessor {
                 // an empty map and was black on an HDR screen, with only a Core Image log line (iPhone 17, 13 Dec 2026). So the
                 // result of a large photo is rendered into a buffer first. A higher memory limit instead broke 12 to 28 MP.
                 // SDR too: with 1308 MB free, a 24.5 MP photo was saved only this way.
-                FilterEngine.roiProbe?("result (before its cut)", marked)
-                PhotoProcessor.mark?("before result")
                 let made = engine.materializedIfLarge(marked, above: cut)
-                Self.mark?("result")
                 return made
             }
             // The SDR image in the file is the normal export. The HDR version (PhotoHDR) becomes its gain map.
@@ -388,7 +379,6 @@ actor PhotoProcessor {
                 else { throw UnderBlueError.exportFailed }
                 hdr = expanded
             }
-            Self.mark?("before write")
             let tagged = image.settingProperties(Self.metadata(from: url))
             guard let hdr else { return try write(tagged, hdr: nil, format: format) }
             // An SDR photo is better than none, or than a black one.
@@ -464,8 +454,6 @@ actor PhotoProcessor {
     nonisolated static func fullSizeEnabled(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: fullSizeKey) }
     /// Pixels per strip of the Labs full-size save: about 500 rows at 48 MP. The only size measured on the device.
     static let fullSizeStripPixels = 4_000_000
-    /// Probe marks for LowMemoryExportTests (stage footprints). Remove before this branch ships.
-    nonisolated(unsafe) static var mark: ((String) -> Void)?
 
     private static func mean(_ image: CIImage, _ context: CIContext) -> Float {
         let average = CIFilter(name: "CIAreaAverage", parameters: [kCIInputImageKey: image, kCIInputExtentKey: CIVector(cgRect: image.extent)])

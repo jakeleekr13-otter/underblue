@@ -57,39 +57,4 @@ final class StripRenderTests: XCTestCase {
             }
         }
     }
-
-    /// Which stages need the whole source to draw one strip. Set UB_ROI_PHOTO to a photo of 15 MP or less, so no buffer
-    /// cuts the graph. Prints, per stage, the share of the source's height that a 256-row strip in the middle needs.
-    func testRegionOfInterestPerStage() async throws {
-        let path = ProcessInfo.processInfo.environment["UB_ROI_PHOTO"] ?? ""
-        try XCTSkipIf(path.isEmpty, "UB_ROI_PHOTO is not set")
-        let url = URL(fileURLWithPath: path)
-        let processor = PhotoProcessor()
-        var settings = FilterSettings()
-        settings.analysis = try await processor.analyze(url)
-        // UB_ROI_STRIPS (pixels) turns on the low-memory path, with its extra buffers (FilterEngine.stripCut).
-        let strips = Int(ProcessInfo.processInfo.environment["UB_ROI_STRIPS"] ?? "0") ?? 0
-        nonisolated(unsafe) var source: CIImage?
-        FilterEngine.roiBuffers = []
-        FilterEngine.roiProbe = { name, image in
-            if name == "<source>" { source = image; print("ROI source", image.map { "\($0.extent)" } ?? "nil"); return }
-            guard let image else { print("ROI \(name): nil"); return }
-            let e = image.extent
-            let strip = CGRect(x: e.minX, y: e.midY - 128, width: e.width, height: 256)
-            // The largest share of any input (the source, or a buffer made so far) that this strip needs.
-            var worst = 0.0, inputs = 0
-            for input in ([source].compactMap { $0 } + FilterEngine.roiBuffers) {
-                let roi = image.regionOfInterest(for: input, in: strip).intersection(input.extent)
-                guard !roi.isEmpty else { continue }
-                inputs += 1
-                worst = max(worst, roi.height / input.extent.height)
-            }
-            print(String(format: "ROI %@: at most %.0f%% of an input's height, %d inputs", name, 100 * worst, inputs))
-        }
-        defer { FilterEngine.roiProbe = nil; FilterEngine.roiBuffers = [] }
-        let output = try await FilterEngine.$stripPixels.withValue(strips) {
-            try await processor.export(url, settings: settings, format: .jpeg)
-        }
-        TemporaryFiles.remove(output)
-    }
 }

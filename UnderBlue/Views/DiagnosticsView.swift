@@ -105,9 +105,9 @@ struct DiagnosticsView: View {
             }
             #if os(iOS)
             Section {
-                Toggle(isOn: $fullSizePhotos) { Label("Always save large photos at full size", systemImage: "photo.badge.checkmark") }
+                Toggle(isOn: $fullSizePhotos) { Label("Keep full size when memory is low", systemImage: "photo.badge.checkmark") }
             } footer: {
-                Text("Experimental. When memory is low, UnderBlue saves large photos at a smaller size. With this on, it keeps the full size and saves in pieces. This is slower, and UnderBlue may close if memory runs out.")
+                Text("Experimental. Keeps the full size of large photos when memory is low. Slower. UnderBlue may close; if it does, reopen it or turn this off.")
             }
             #endif
             Section {

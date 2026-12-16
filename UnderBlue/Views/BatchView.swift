@@ -56,7 +56,7 @@ struct BatchView: View {
             Button("Save All") { model.saveAll(purchases: purchases, trial: trial) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Some large photos will be saved at a smaller size. To keep the full size, close other apps and try again.")
+            Text("Some large photos will be saved smaller. To keep the full size, reopen UnderBlue and try again.")
         }
         .alert("Couldn’t save", isPresented: Binding(get: { model.error != nil && !model.saving }, set: { if !$0 { model.error = nil } })) {
             // The message names Settings. Open it there directly (flow review 6.14, Jake 4 Nov 2026).

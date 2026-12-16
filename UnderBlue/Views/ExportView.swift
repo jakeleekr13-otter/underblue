@@ -130,7 +130,7 @@ struct ExportView: View {
                 }
                 Button("Cancel", role: .cancel) { model.photoReduction = nil }
             } message: { size in
-                Text("This \(Self.megapixels(size.pixels)) MP photo will be saved at about \(Self.megapixels(size.reduced)) MP. To keep the full size, close other apps and try again.")
+                Text("This photo will be saved at about \(Self.megapixels(size.reduced)) MP. To keep the full \(Self.megapixels(size.pixels)) MP, reopen UnderBlue and try again.")
             }
     }
     /// Pixels in whole megapixels, for the low-memory notice.

@@ -303,9 +303,13 @@ actor PhotoProcessor {
             #if os(iOS)
             for _ in 0..<150 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
             Self.mark?("waited")
-            if Self.fullSizeEnabled() {
+            if VideoExporter.availableMemoryBytes() >= needed {
+                // Enough memory: the normal save, with or without the Labs switch.
+            } else if Self.fullSizeEnabled() {
+                // Labs (Jake, 16 Dec 2026): full size in strips instead of a smaller photo. Below about 2 GB free a 48 MP
+                // save was ended by the system in 5 of 5 runs; the switch's text says so.
                 strips = Self.fullSizeStripPixels
-            } else if VideoExporter.availableMemoryBytes() < needed {
+            } else {
                 // Still too little: the render would end the app with no message. Save a smaller photo instead, or say so
                 // when not even the smallest size fits.
                 guard let fit = Self.exportPixels(for: pixels, free: max(freeBeforeOpen, VideoExporter.availableMemoryBytes())) else {

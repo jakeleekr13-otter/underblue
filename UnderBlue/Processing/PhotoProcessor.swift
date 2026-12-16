@@ -294,7 +294,8 @@ actor PhotoProcessor {
         // can take seconds to come back; the next 48 MP export, started at once, was killed for memory (iPhone 17,
         // 26 Oct 2026). So free what this processor keeps, and wait for the rest.
         let pixels = Int(original.extent.width) * Int(original.extent.height)
-        var strips = 0
+        // A caller's strip size (StripRenderTests) stays; the low-memory paths below set their own.
+        var strips = FilterEngine.stripPixels
         Self.mark?("opened")
         if pixels > FilterEngine.materializeAbove {
             let needed = UInt64(pixels) * Self.largeExportBytesPerPixel
@@ -359,6 +360,7 @@ actor PhotoProcessor {
                 // an empty map and was black on an HDR screen, with only a Core Image log line (iPhone 17, 13 Dec 2026). So the
                 // result of a large photo is rendered into a buffer first. A higher memory limit instead broke 12 to 28 MP.
                 // SDR too: with 1308 MB free, a 24.5 MP photo was saved only this way.
+                PhotoProcessor.mark?("before result")
                 let made = engine.materializedIfLarge(marked, above: cut)
                 Self.mark?("result")
                 return made

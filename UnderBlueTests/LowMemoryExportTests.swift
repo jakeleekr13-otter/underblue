@@ -1,3 +1,4 @@
+import CoreImage
 import Darwin
 import ImageIO
 import XCTest
@@ -9,6 +10,76 @@ import XCTest
 /// UB_LOW_FULLSIZE=1 turns on the Labs full-size save. UB_LOW_FORMAT is jpeg or heic; UB_LOW_HDR=1 keeps HDR.
 /// Without UB_LOW_FREE_MB the test is skipped.
 final class LowMemoryExportTests: XCTestCase {
+    /// Does reading a mapped file count toward the app's footprint on this device? Writes 512 MB, maps it, reads every page.
+    func testMappedFileFootprint() throws {
+        guard ProcessInfo.processInfo.environment["UB_MMAP_PROBE"] == "1" else { throw XCTSkip("UB_MMAP_PROBE is not set") }
+        let mb = { (bytes: UInt64) in Double(bytes) / 1_048_576 }
+        let length = 512 << 20
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("mmap-probe")
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let handle = try FileHandle(forWritingTo: url)
+        var chunk = Data(count: 32 << 20)
+        chunk.withUnsafeMutableBytes { arc4random_buf($0.baseAddress!, $0.count) }
+        for _ in 0..<16 { try handle.write(contentsOf: chunk) }
+        try handle.synchronize(); try handle.close()
+        print(String(format: "MMAP after write: footprint %.0f MB", mb(FootprintSampler.footprint())))
+        let fd = open(url.path, O_RDONLY)
+        defer { close(fd) }
+        let map = try XCTUnwrap(mmap(nil, length, PROT_READ, MAP_FILE | MAP_SHARED, fd, 0))
+        defer { munmap(map, length) }
+        var sum: UInt64 = 0
+        for offset in stride(from: 0, to: length, by: 16384) { sum &+= UInt64(map.load(fromByteOffset: offset, as: UInt8.self)) }
+        print(String(format: "MMAP after reading every page: footprint %.0f MB (sum %llu)", mb(FootprintSampler.footprint()), sum))
+        let data = NSData(bytesNoCopy: map, length: length, freeWhenDone: false) as Data
+        let image = CIImage(bitmapData: data, bytesPerRow: 8192 * 8, size: CGSize(width: 8192, height: length / (8192 * 8)), format: .RGBAh, colorSpace: nil)
+        var out = [UInt8](repeating: 0, count: 4)
+        CIContext(options: [.useSoftwareRenderer: true]).render(image, toBitmap: &out, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+        print(String(format: "MMAP after a CPU render of one pixel: footprint %.0f MB", mb(FootprintSampler.footprint())))
+        let ctx = CIContext()
+        ctx.render(image.cropped(to: CGRect(x: 0, y: 0, width: 8192, height: 512)), toBitmap: &out, rowBytes: 4, bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: nil)
+        print(String(format: "MMAP after a GPU render of one pixel: footprint %.0f MB, kernel peak %.0f MB", mb(FootprintSampler.footprint()), mb(FootprintSampler.kernelPeak())))
+    }
+
+    /// Same file, two other ways to hand it to Core Image. UB_MMAP_WAY: provider or cgimage.
+    func testMappedFileSources() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let way = env["UB_MMAP_WAY"] else { throw XCTSkip("UB_MMAP_WAY is not set") }
+        let mb = { (bytes: UInt64) in Double(bytes) / 1_048_576 }
+        let w = 8192, h = 8192, rowBytes = w * 8, length = rowBytes * h
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("mmap-probe2")
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let handle = try FileHandle(forWritingTo: url)
+        let chunk = Data(count: 32 << 20)
+        for _ in 0..<(length / chunk.count) { try handle.write(contentsOf: chunk) }
+        try handle.synchronize(); try handle.close()
+        let fd = open(url.path, O_RDONLY)
+        defer { close(fd) }
+        let map = try XCTUnwrap(mmap(nil, length, PROT_READ, MAP_FILE | MAP_SHARED, fd, 0))
+        defer { munmap(map, length) }
+        let data = NSData(bytesNoCopy: map, length: length, freeWhenDone: false) as Data
+        let image: CIImage
+        if way == "provider" {
+            image = CIImage(imageProvider: MappedTilesProbe(data: data, rowBytes: rowBytes), size: w, h, format: .RGBAh, colorSpace: nil,
+                            options: [.providerTileSize: 512])
+        } else {
+            let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+            let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue | CGBitmapInfo.byteOrder16Little.rawValue)
+            let cg = try XCTUnwrap(CGImage(width: w, height: h, bitsPerComponent: 16, bitsPerPixel: 64, bytesPerRow: rowBytes,
+                                           space: CGColorSpace(name: CGColorSpace.extendedLinearSRGB)!, bitmapInfo: info, provider: provider,
+                                           decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+            image = CIImage(cgImage: cg)
+        }
+        print(String(format: "MMAP %@ start: footprint %.0f MB", way, mb(FootprintSampler.footprint())))
+        for (name, ctx) in [("cpu", CIContext(options: [.useSoftwareRenderer: true])), ("gpu", CIContext())] {
+            var out = [UInt8](repeating: 0, count: w * 4 * 256)
+            ctx.render(image, toBitmap: &out, rowBytes: w * 4, bounds: CGRect(x: 0, y: 4096, width: w, height: 256), format: .RGBA8, colorSpace: nil)
+            print(String(format: "MMAP %@ after a %@ render of one 256-row strip: footprint %.0f MB, kernel peak %.0f MB", way, name,
+                         mb(FootprintSampler.footprint()), mb(FootprintSampler.kernelPeak())))
+        }
+    }
+
     func testExportWithLowFreeMemory() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let target = Int(env["UB_LOW_FREE_MB"] ?? "") else { throw XCTSkip("UB_LOW_FREE_MB is not set") }
@@ -43,7 +114,8 @@ final class LowMemoryExportTests: XCTestCase {
         sampler.begin()
         PhotoProcessor.mark = { name in
             let m = sampler.mark()
-            print(String(format: "LOWMEM stage %@: peak %.0f, now %.0f, free %.0f MB", name, m.peak, m.now, mb(VideoExporter.availableMemoryBytes())))
+            print(String(format: "LOWMEM stage %@: peak %.0f, kernel peak %.0f, now %.0f, free %.0f MB", name, m.peak,
+                         mb(FootprintSampler.kernelPeak()), m.now, mb(VideoExporter.availableMemoryBytes())))
             fflush(stdout)
         }
         defer { PhotoProcessor.mark = nil }
@@ -54,7 +126,20 @@ final class LowMemoryExportTests: XCTestCase {
         defer { TemporaryFiles.remove(output) }
         let properties = CGImageSourceCreateWithURL(output as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any]
         let w = properties?[kCGImagePropertyPixelWidth] as? Int ?? 0, h = properties?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        print(String(format: "LOWMEM saved %dx%d (%.1f MP) in %.1f s, peak +%.0f MB", w, h, Double(w * h) / 1e6,
-                     Date().timeIntervalSince(start), peak))
+        print(String(format: "LOWMEM saved %dx%d (%.1f MP) in %.1f s, peak +%.0f MB, kernel peak %.0f MB", w, h, Double(w * h) / 1e6,
+                     Date().timeIntervalSince(start), peak, mb(FootprintSampler.kernelPeak())))
+    }
+}
+
+/// Probe copy of a tile provider over mapped memory (testMappedFileSources).
+final class MappedTilesProbe: NSObject, @unchecked Sendable {
+    let data: Data, rowBytes: Int
+    init(data: Data, rowBytes: Int) { self.data = data; self.rowBytes = rowBytes }
+    override func provideImageData(_ target: UnsafeMutableRawPointer, bytesPerRow: Int, origin x: Int, _ y: Int,
+                                   size width: Int, _ height: Int, userInfo info: Any?) {
+        data.withUnsafeBytes { source in
+            guard let base = source.baseAddress else { return }
+            for row in 0..<height { memcpy(target + row * bytesPerRow, base + (y + row) * rowBytes + x * 8, width * 8) }
+        }
     }
 }

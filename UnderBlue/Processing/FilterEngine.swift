@@ -184,7 +184,9 @@ final class FilterEngine: Sendable {
         corrected = (shadows.outputImage ?? corrected).cropped(to: image.extent)
 
         // A very large photo is cut here: the stages before and after each fit Core Image's intermediate limit, together not.
+        PhotoProcessor.mark?("before middle")
         corrected = materializedIfLarge(corrected)
+        PhotoProcessor.mark?("middle")
         let unsharpened = corrected
         for (amount, radius) in [(v.clarity, v.clarityRadius), (v.definition, v.definitionRadius)] where amount > 0 {
             let mask = CIFilter.unsharpMask()
@@ -350,21 +352,19 @@ final class FilterEngine: Sendable {
         let w = Int(e.width), h = Int(e.height)
         let rows = Self.stripPixels > 0 ? max(64, Self.stripPixels / w) : h
         let origin = image.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
-        let data: Data
         if rows < h {
             guard let mapped = fileBacked(origin, width: w, height: h, rows: rows) else { return image }
-            data = mapped
-        } else {
-            var whole = Data(count: w * h * 8)
-            let rendered: Bool = whole.withUnsafeMutableBytes { buffer in
-                guard let base = buffer.baseAddress else { return false }
-                let destination = CIRenderDestination(bitmapData: base, width: w, height: h, bytesPerRow: w * 8, format: .RGBAh)
-                destination.colorSpace = nil
-                do { _ = try context.startTask(toRender: origin, to: destination).waitUntilCompleted(); return true } catch { return false }
-            }
-            guard rendered else { return image }
-            data = whole
+            if w * h > Self.materializeAbove { context.clearCaches() }
+            return mapped.transformed(by: CGAffineTransform(translationX: e.minX, y: e.minY))
         }
+        var data = Data(count: w * h * 8)
+        let rendered: Bool = data.withUnsafeMutableBytes { buffer in
+            guard let base = buffer.baseAddress else { return false }
+            let destination = CIRenderDestination(bitmapData: base, width: w, height: h, bytesPerRow: w * 8, format: .RGBAh)
+            destination.colorSpace = nil
+            do { _ = try context.startTask(toRender: origin, to: destination).waitUntilCompleted(); return true } catch { return false }
+        }
+        guard rendered else { return image }
         // The render's working memory stays in the context, up to gigabytes, and the next render needs its own.
         if w * h > Self.materializeAbove { context.clearCaches() }
         return CIImage(bitmapData: data, bytesPerRow: w * 8, size: CGSize(width: w, height: h), format: .RGBAh, colorSpace: nil)
@@ -373,9 +373,8 @@ final class FilterEngine: Sendable {
     /// `image` (origin at zero) rendered strip by strip into a temporary file, top row first, and mapped back.
     /// Mapped file pages are not the app's own memory: the system can drop them and read them again, so the buffer
     /// does not count toward the app's memory limit. Core Image's working memory is that of one strip.
-    private func fileBacked(_ image: CIImage, width w: Int, height h: Int, rows: Int) -> Data? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("strip-" + UUID().uuidString)
-        guard FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url) else { return nil }
+    private func fileBacked(_ image: CIImage, width w: Int, height h: Int, rows: Int) -> CIImage? {
+        guard let url = try? TemporaryFiles.makeStripURL(), FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url) else { return nil }
         // Removed once mapped: the mapping keeps the data.
         defer { try? handle.close(); try? FileManager.default.removeItem(at: url) }
         let rowBytes = w * 8
@@ -393,6 +392,7 @@ final class FilterEngine: Sendable {
             guard ok, (try? handle.write(contentsOf: strip.prefix(rowBytes * n))) != nil else { return nil }
             top -= n
         }
+        PhotoProcessor.mark?("  strips written")
         try? handle.synchronize()
         // mmap itself: Data(contentsOf:options: .alwaysMapped) read the file into memory on the iPhone (+596 MB at 48 MP).
         let fd = open(url.path, O_RDONLY)
@@ -400,7 +400,13 @@ final class FilterEngine: Sendable {
         defer { close(fd) }
         let length = rowBytes * h
         guard let map = mmap(nil, length, PROT_READ, MAP_FILE | MAP_SHARED, fd, 0), map != MAP_FAILED else { return nil }
-        return Data(bytesNoCopy: map, count: length, deallocator: .custom { pointer, count in munmap(pointer, count) })
+        // NSData, not Data(bytesNoCopy:deallocator: .custom). Core Image still copies a bitmap-data image into its own
+        // memory at the first render, even of one pixel (+526 MB for a 512 MB mapped file), while reading the mapped pages
+        // alone does not count. A CGImage over the mapping avoided that copy for one strip (+53 MB), but in the full
+        // pipeline the final render then rose by more than 1.4 GB and the app was ended in 3 of 3 runs (iPhone 17,
+        // 16 Dec 2026, LowMemoryExportTests). So the bitmap-data image stays.
+        let mapped = NSData(bytesNoCopy: map, length: length, deallocator: { pointer, count in munmap(pointer, count) })
+        return CIImage(bitmapData: mapped as Data, bytesPerRow: rowBytes, size: CGSize(width: w, height: h), format: .RGBAh, colorSpace: nil)
     }
     private func colorStage(_ image: CIImage, _ v: ColorCorrection) -> CIImage {
         guard let colorKernel else {

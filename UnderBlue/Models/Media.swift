@@ -29,6 +29,13 @@ enum TemporaryFiles {
     /// Export outputs start with this. A new launch removes them at any age: the process that made them is gone,
     /// so each one is unfinished (the app was ended during the export) or was never saved.
     static let exportPrefix = "export-"
+    /// Strip buffers of a large photo save (FilterEngine.fileBacked). Removed once mapped; a file is left only when the
+    /// app was ended during the render (9 were left on the iPhone 17, 15 Dec 2026). A new launch removes them.
+    static let stripPrefix = "strip-"
+    static func makeStripURL() throws -> URL {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent(stripPrefix + UUID().uuidString)
+    }
     static func makeURL(extension ext: String) throws -> URL {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory.appendingPathComponent(UUID().uuidString).appendingPathExtension(ext)
@@ -56,7 +63,7 @@ enum TemporaryFiles {
     }
     static func cleanPreviousSession() {
         for url in (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
-            if url.lastPathComponent.hasPrefix(exportPrefix) { remove(url); continue }
+            if url.lastPathComponent.hasPrefix(exportPrefix) || url.lastPathComponent.hasPrefix(stripPrefix) { remove(url); continue }
             let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             if let modified, Date().timeIntervalSince(modified) > 24 * 60 * 60 { remove(url) }
         }

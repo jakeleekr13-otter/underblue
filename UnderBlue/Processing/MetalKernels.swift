@@ -46,6 +46,7 @@ enum KernelName {
     static let violetCalm = "k26" // UnderBlueVioletCalm
     static let waterCalm = "k27" // UnderBlueWaterCalm
     static let waterCore = "k28" // UnderBlueWaterCore
+    static let unsharpFromBlur = "k29" // UnderBlueUnsharpFromBlur
 
-    static let all = [appleLogDecode, blackOffset, calmKeep, calmPremultiply, calmShare, calmSpread, calmWeight, contrastTransmission, depthBlend, detail, finishColor, grain, highlightShoulder, liftToWide, lightDetail, lightEdge, lumaTransfer, objectColour, objectColourVideo, reexpand, restoration, restoredDetail, subjectFreeLight, subjectLift, subjectWeight, violetCalm, waterCalm, waterCore]
+    static let all = [appleLogDecode, blackOffset, calmKeep, calmPremultiply, calmShare, calmSpread, calmWeight, contrastTransmission, depthBlend, detail, finishColor, grain, highlightShoulder, liftToWide, lightDetail, lightEdge, lumaTransfer, objectColour, objectColourVideo, reexpand, restoration, restoredDetail, subjectFreeLight, subjectLift, subjectWeight, violetCalm, waterCalm, waterCore, unsharpFromBlur]
 }

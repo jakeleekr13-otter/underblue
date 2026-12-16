@@ -149,7 +149,7 @@ final class RestorationEngine: Sendable {
         }
         // Both paths calm the water the source shows. On the restored image the water test read 0.65
         // in far water and below 0.2 near a subject, which left a noisy band (IMG_7260, 8 Oct 2026).
-        let calm = filter.waterCalmWeight(image, correction: values.current)
+        let calm = filter.stripCut(filter.waterCalmWeight(image, correction: values.current))
         // Tier two of the lift reads the raw water share, not the spread calm weight.
         let share = (subjectLift?.tier2 ?? 0) > 0 || (subjectLift?.tier3 ?? 0) > 0
             ? filter.waterShare(image, correction: values.current) : nil
@@ -158,10 +158,10 @@ final class RestorationEngine: Sendable {
         FilterEngine.roiProbe?("combined: calm weight", calm)
         FilterEngine.roiProbe?("combined: water share", share)
         FilterEngine.roiProbe?("combined: contrast transmission", liftSignal)
-        let current = filter.apply(image, correction: values.current, intensity: amount, calmWeight: calm, violetCalm: false, openWaterRed: video,
-                                   lightDetail: !video, coresWater: !video)
+        let current = filter.stripCut(filter.apply(image, correction: values.current, intensity: amount, calmWeight: calm, violetCalm: false, openWaterRed: video,
+                                   lightDetail: !video, coresWater: !video))
         FilterEngine.roiProbe?("combined: current (apply)", current)
-        let physicallyRestored = try restore(image, plan: plan, liftDark: video)
+        let physicallyRestored = filter.stripCut(try restore(image, plan: plan, liftDark: video))
         FilterEngine.roiProbe?("combined: restore", physicallyRestored)
         // Subject light removal on the restored path only where depth can be trusted. In open water, removing the
         // backscatter steepens the glow around the sun; the glow then reads as "not water", the removal takes its blue,
@@ -169,8 +169,8 @@ final class RestorationEngine: Sendable {
         // A constant-depth plan cannot tell; it keeps the removal, as before.
         let constantDepth = (plan.depth.values.max() ?? 0) - (plan.depth.values.min() ?? 0) <= 0.05
         let trust = knownTrust ?? (constantDepth ? 1 : depthTrust(image, plan: plan, correction: values.current, filter: filter))
-        let finished = filter.finishing(physicallyRestored, correction: Self.trusting(values.restored, depthTrust: trust), reference: image, calmWeight: calm, openWaterRed: video,
-                                       lightDetail: !video, coresWater: !video)
+        let finished = filter.stripCut(filter.finishing(physicallyRestored, correction: Self.trusting(values.restored, depthTrust: trust), reference: image, calmWeight: calm, openWaterRed: video,
+                                       lightDetail: !video, coresWater: !video))
         FilterEngine.roiProbe?("combined: finishing of restored", finished)
         let depthAware = filter.blend(image, finished, amount: amount)
         // Low-confidence fits approach the exact current UnderBlue output. So do the nearest pixels
@@ -188,7 +188,7 @@ final class RestorationEngine: Sendable {
         let depth = try depthImage(plan.depth, matching: image.extent)
         let mixed = depthBlendKernel.apply(extent: image.extent, arguments: [current, depthAware, depth,
             CIVector(x: CGFloat(weight), y: CGFloat(Self.nearDepth), z: 0, w: 0)])
-        let blended = (mixed ?? filter.blend(current, depthAware, amount: weight)).cropped(to: image.extent)
+        let blended = filter.stripCut((mixed ?? filter.blend(current, depthAware, amount: weight)).cropped(to: image.extent))
         let unlifted = filter.violetCalm(blended, source: image, calmWeight: calm)
         FilterEngine.roiProbe?("combined: depth blend", blended)
         FilterEngine.roiProbe?("combined: violet calm", unlifted)

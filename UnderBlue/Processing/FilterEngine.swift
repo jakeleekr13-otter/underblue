@@ -137,9 +137,9 @@ final class FilterEngine: Sendable {
         guard v != .identity else { return image }
         let side = Float(min(image.extent.width, image.extent.height))
         let short = side.isFinite && side > 0 ? side : 480
-        let calm = calmWeight ?? waterCalmWeight(image, correction: v)
-        let calmed = coresWater ? waterCore(waterCalm(image, weight: calm, short: short), weight: calm, short: short)
-            : waterCalm(image, weight: calm, short: short)
+        let calm = stripCut(calmWeight ?? waterCalmWeight(image, correction: v))
+        let calmed = stripCut(coresWater ? waterCore(stripCut(waterCalm(image, weight: calm, short: short)), weight: calm, short: short)
+            : waterCalm(image, weight: calm, short: short))
         FilterEngine.roiProbe?("finishing: calm weight", calm)
         FilterEngine.roiProbe?("finishing: water calm + core", calmed)
         var corrected = colorStage(calmed, v)
@@ -193,6 +193,12 @@ final class FilterEngine: Sendable {
         PhotoProcessor.mark?("middle")
         let unsharpened = corrected
         for (amount, radius) in [(v.clarity, v.clarityRadius), (v.definition, v.definitionRadius)] where amount > 0 {
+            if Self.stripPixels > 0 {
+                // Low-memory path: the same mask, with its blur made on a smaller copy. At 48 MP the definition blur is
+                // about 240 px, and one strip of Core Image's own mask used more than 1.7 GB (iPhone 17, 16 Dec 2026).
+                corrected = stripCut(Self.unsharp(corrected, radius: max(1, radius * short), amount: amount))
+                continue
+            }
             let mask = CIFilter.unsharpMask()
             mask.inputImage = corrected
             mask.radius = max(1, radius * short)
@@ -205,6 +211,7 @@ final class FilterEngine: Sendable {
             corrected = lumaKernel.apply(extent: image.extent, arguments: [unsharpened, corrected]) ?? corrected
         }
 
+        corrected = stripCut(corrected)
         FilterEngine.roiProbe?("finishing: sharpening", corrected)
         let sharpened = corrected
         // Light rays inside bright light keep their contrast (FinishingMath.lightDetail). The kernel
@@ -268,6 +275,8 @@ final class FilterEngine: Sendable {
                 corrected = (mix.outputImage ?? corrected).cropped(to: image.extent)
             }
         }
+        corrected = stripCut(corrected)
+        FilterEngine.roiProbe?("finishing: light detail", corrected)
         // Fine detail: the pixel against its own small blur, on subjects only (UnderBlueDetail). The blur
         // reads a clamped image, so the border gets no dark rim. It also takes the source's own subject
         // test (calm.b): on the restored image the water beside a bright subject tested as subject, and
@@ -347,6 +356,43 @@ final class FilterEngine: Sendable {
     @TaskLocal static var stripPixels = 0
     /// Probe (StripRenderTests.testRegionOfInterestPerStage): called with stage images while the graph is built.
     nonisolated(unsafe) static var roiProbe: ((String, CIImage?) -> Void)?
+    nonisolated(unsafe) static var roiBuffers: [CIImage] = []
+    /// Low-memory path only (stripPixels above 0): a buffer between wide stages. Each stage's blurs need a margin around
+    /// a strip; across more than ten stages the margins added up to the whole photo, so a strip render read every input
+    /// in full (Mac, 16 Dec 2026, StripRenderTests.testRegionOfInterestPerStage). After a buffer, a stage needs only its
+    /// own margin. The normal path is unchanged.
+    /// A blur made on a copy scaled down so that the radius there is about 16 px, then scaled back up. For wide blurs only:
+    /// what they keep is smooth.
+    static func lowResolutionBlur(_ image: CIImage, radius: Float) -> CIImage {
+        let e = image.extent
+        let factor = CGFloat(max(1, (radius / 16).rounded(.down)))
+        guard factor > 1 else {
+            let blur = CIFilter.gaussianBlur(); blur.inputImage = image.clampedToExtent(); blur.radius = radius
+            return (blur.outputImage ?? image).cropped(to: e)
+        }
+        let small = downscaled(image, maxPixel: max(e.width, e.height) / factor)
+        let blur = CIFilter.gaussianBlur()
+        blur.inputImage = small.clampedToExtent()
+        blur.radius = radius / Float(factor)
+        let blurred = (blur.outputImage ?? small).cropped(to: small.extent)
+        return blurred.clampedToExtent()
+            .transformed(by: CGAffineTransform(scaleX: e.width / small.extent.width, y: e.height / small.extent.height))
+            .transformed(by: CGAffineTransform(translationX: e.minX, y: e.minY))
+            .cropped(to: e)
+    }
+    /// image + amount × (image − blur), as CIUnsharpMask, with lowResolutionBlur as the blur. Built from colour matrices
+    /// first: CIColorMatrix premultiplies by its alpha, so a blur term with alpha 0 vanished (max error 0.40, Mac).
+    nonisolated(unsafe) private static let unsharpKernel = MetalKernels.color(KernelName.unsharpFromBlur)
+    static func unsharp(_ image: CIImage, radius: Float, amount: Float) -> CIImage {
+        let blurred = lowResolutionBlur(image, radius: radius)
+        guard let unsharpKernel, let out = unsharpKernel.apply(extent: image.extent, arguments: [image, blurred, amount]) else {
+            let mask = CIFilter.unsharpMask(); mask.inputImage = image; mask.radius = radius; mask.intensity = amount
+            return mask.outputImage ?? image
+        }
+        return out
+    }
+    func stripCut(_ image: CIImage) -> CIImage { Self.stripPixels > 0 ? materializedIfLarge(image, above: 0) : image }
+    func stripCut(_ image: CIImage?) -> CIImage? { image.map { stripCut($0) } }
     /// `image` rendered once into a half-float buffer in working values, when it is larger than `above`; the stages after
     /// it read the buffer. At 48 MP the whole chain of wide blurs needed about 400 MB of intermediates for one tile, above
     /// Core Image's 256 MB limit, and the export failed (iPhone 17, 26 Oct 2026). Cut once, before the sharpening, each
@@ -381,6 +427,7 @@ final class FilterEngine: Sendable {
     /// Mapped file pages are not the app's own memory: the system can drop them and read them again, so the buffer
     /// does not count toward the app's memory limit. Core Image's working memory is that of one strip.
     private func fileBacked(_ image: CIImage, width w: Int, height h: Int, rows: Int) -> CIImage? {
+        Self.roiProbe?("render of buffer \(Self.roiBuffers.count + 1) (\(w)x\(h))", image)
         guard let url = try? TemporaryFiles.makeStripURL(), FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url) else { return nil }
         // Removed once mapped: the mapping keeps the data.
         defer { try? handle.close(); try? FileManager.default.removeItem(at: url) }
@@ -413,7 +460,19 @@ final class FilterEngine: Sendable {
         // pipeline the final render then rose by more than 1.4 GB and the app was ended in 3 of 3 runs (iPhone 17,
         // 16 Dec 2026, LowMemoryExportTests). So the bitmap-data image stays.
         let mapped = NSData(bytesNoCopy: map, length: length, deallocator: { pointer, count in munmap(pointer, count) })
-        return CIImage(bitmapData: mapped as Data, bytesPerRow: rowBytes, size: CGSize(width: w, height: h), format: .RGBAh, colorSpace: nil)
+        // Through a CGImage, Core Image reads only the part of the buffer a strip needs (+53 MB for one strip of a 512 MB
+        // mapped file). That only helps while each strip needs a small part: hence stripCut.
+        let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
+                                | CGBitmapInfo.byteOrder16Little.rawValue)
+        guard let provider = CGDataProvider(data: mapped as CFData),
+              let cg = CGImage(width: w, height: h, bitsPerComponent: 16, bitsPerPixel: 64, bytesPerRow: rowBytes, space: Self.workingSpace,
+                               bitmapInfo: info, provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { return nil }
+        // Not a CIImageProvider: it read less per strip but kept its tiles, and the 48 MP Labs save rose to 2771 MB and was
+        // ended; a reduced save took 32.7 s against 21 s (iPhone 17, 16 Dec 2026).
+        let buffer = CIImage(cgImage: cg, options: [.colorSpace: NSNull()])
+        if Self.roiProbe != nil { Self.roiBuffers.append(buffer) }
+        return buffer
     }
     private func colorStage(_ image: CIImage, _ v: ColorCorrection) -> CIImage {
         guard let colorKernel else {

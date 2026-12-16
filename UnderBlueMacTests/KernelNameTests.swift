@@ -5,7 +5,7 @@ import XCTest
 /// makes MetalKernels.color return nil, and the owner then falls back without an error. So check each one.
 final class KernelNameTests: XCTestCase {
     func testEveryKernelNameLoads() {
-        XCTAssertEqual(KernelName.all.count, 28)
+        XCTAssertEqual(KernelName.all.count, 29)
         XCTAssertEqual(Set(KernelName.all).count, KernelName.all.count)
         for name in KernelName.all {
             XCTAssertNotNil(MetalKernels.color(name), name)

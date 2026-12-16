@@ -413,7 +413,7 @@ actor PhotoProcessor {
     /// changed between runs: from 1250 MB free and less, 12 of 15 reduced saves ended the app; 1458-1481 MB, 3 of 7;
     /// 1622-1650 MB, 2 of 8. Mostly in the final render, with more than 1 GB reported free. No JetsamEvent was written.
     /// ON HOLD: not safe to ship while saves near this floor still end the app (docs/Verification.md).
-    static let smallestReducedPixels = 19_700_000
+    static let smallestReducedPixels = 8_000_000
     /// Free memory a photo made smaller needs: reducedBytesPerPixel of its own size, plus reducedMargin. iPhone 17, 48 MP
     /// JPEG, 15 Dec 2026: reduced to 17.1 MP from 1223 MB free, it used 1185 MB at its peak (68 bytes per pixel, the open
     /// of the file included) and was saved; the same from 1202 MB free ended the app. A 13 MP save from 1011 MB ended it.

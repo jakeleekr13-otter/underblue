@@ -126,8 +126,9 @@ final class LowMemoryExportTests: XCTestCase {
         defer { TemporaryFiles.remove(output) }
         let properties = CGImageSourceCreateWithURL(output as CFURL, nil).flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) } as? [CFString: Any]
         let w = properties?[kCGImagePropertyPixelWidth] as? Int ?? 0, h = properties?[kCGImagePropertyPixelHeight] as? Int ?? 0
-        print(String(format: "LOWMEM saved %dx%d (%.1f MP) in %.1f s, peak +%.0f MB, kernel peak %.0f MB", w, h, Double(w * h) / 1e6,
-                     Date().timeIntervalSince(start), peak, mb(FootprintSampler.kernelPeak())))
+        let headroom = CIImage(contentsOf: output, options: [.expandToHDR: true])?.contentHeadroom ?? 0
+        print(String(format: "LOWMEM saved %dx%d (%.1f MP) %@ in %.1f s, peak +%.0f MB, kernel peak %.0f MB, headroom %.2f", w, h,
+                     Double(w * h) / 1e6, output.pathExtension, Date().timeIntervalSince(start), peak, mb(FootprintSampler.kernelPeak()), headroom))
     }
 }
 

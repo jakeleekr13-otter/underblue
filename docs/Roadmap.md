@@ -1,6 +1,6 @@
 # UnderBlue roadmap
 
-Status: draft, updated 15 Dec 2026. Nothing here is decided unless a line says "Jake".
+Status: draft, updated 16 Dec 2026. Nothing here is decided unless a line says "Jake".
 
 This page only collects open work. Each row points to the document that holds the details.
 
@@ -49,7 +49,7 @@ Mac 1.0 (1) passed App Review on 17 Nov 2026. Mac 1.0.1 (2) and 1.0.2 (3) shippe
 | 4.3 | Smaller lift on translucent parts (fins) | Jake: on hold until a real photo shows it. | [ManualSubject](ManualSubject.md) |
 | 4.4 | VoiceOver way to pick a subject | Not designed. | [ManualSubject](ManualSubject.md) |
 | 4.5 | Labs orb switch: export takes longer when on | After the 48 MP fix: 4.2-4.4 s off, 5.1-5.8 s on (20 MP). Not explained. Labs only, off by default. | [Verification](Verification.md) |
-| 4.6 | Save a 48 MP photo when the iPhone has little free memory, instead of a message (Jake, 13 Dec 2026) | On hold, 15 Dec 2026. Branch `photo-48mp-low-memory`: a smaller photo when memory is low, and a Labs full-size switch. Near the 1.6 GB floor, reduced saves still end the app. Cause (16 Dec 2026): the final render passes the 3376 MB per-process limit. Next: find the steps that read the whole photo. | [Verification](Verification.md) |
+| 4.6 | Save a 48 MP photo when the iPhone has little free memory, instead of a message (Jake, 13 Dec 2026) | Done in iPhone 1.1.21 (16 Dec 2026): a smaller photo after a notice, from about 0.9 GiB free; a Labs switch keeps the full size. | [Verification](Verification.md) |
 
 ## 5. Waiting for a decision
 

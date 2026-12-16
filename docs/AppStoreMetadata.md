@@ -40,6 +40,7 @@ Features:
 • LUT look: one pad, from cool to warm and from calm to vivid
 • Custom look with five adjustment sliders
 • Depth-aware photo and video restoration
+• 48 MP photos corrected at full resolution
 • Temporally stabilized video correction
 • Original-resolution and 4K video export with UnderBlue Pro
 • SDR and supported HLG/PQ HDR video output
@@ -64,6 +65,7 @@ UnderBlue는 수중 사진과 영상에서 사라진 색과 선명함을 자연�
 • 패드 하나로 색감을 바꾸는 ‘LUT’ 효과(차갑게–따뜻하게, 차분하게–선명하게)
 • 조절 슬라이더 5개를 갖춘 ‘사용자’ 효과
 • 깊이 인식 사진·영상 복원
+• 48 MP 사진도 원본 해상도로 보정
 • 프레임마다 색이 깜빡이지 않는 안정적인 영상 보정
 • UnderBlue Pro에서 원본 해상도 및 4K 영상 내보내기
 • SDR 및 지원되는 HLG/PQ HDR 영상 출력
@@ -88,6 +90,7 @@ UnderBlueは、水中の写真とビデオに自然な色と鮮明さを取り�
 • パッドひとつで色合いを変える「LUT」（クール〜ウォーム、おだやか〜ビビッド）
 • 5つの調整スライダーを備えた「カスタム」
 • 深度を考慮した写真とビデオの補正
+• 48 MPの写真も元の解像度のまま補正
 • フレーム間で色を安定させるビデオ補正
 • 元の解像度・4Kでのビデオ書き出し（UnderBlue Pro）
 • SDR、および対応環境でのHLG/PQ HDRビデオ出力
@@ -112,6 +115,7 @@ UnderBlue 为水下照片和视频还原自然的色彩与清晰度。
 • 用一个调节板调整色调的“LUT”（冷色–暖色，平静–鲜艳）
 • 带有 5 个调节滑块的“自定义”
 • 深度感知的照片和视频还原
+• 48 MP 照片也能以原始分辨率校正
 • 帧与帧之间色彩稳定的视频校正
 • 原始分辨率和 4K 视频导出（UnderBlue Pro）
 • SDR 及受支持的 HLG/PQ HDR 视频输出
@@ -136,6 +140,7 @@ UnderBlue 為水下照片與影片還原自然的色彩與清晰度。
 • 用一個調整板調整色調的「LUT」（冷色–暖色，平靜–鮮艷）
 • 具備 5 個調整滑桿的「自訂」
 • 深度感知的照片與影片還原
+• 48 MP 照片也能以原始解析度校正
 • 每一格畫面色彩穩定的影片校正
 • 原始解析度與 4K 影片匯出（UnderBlue Pro）
 • SDR 及支援的 HLG/PQ HDR 影片輸出
@@ -160,6 +165,7 @@ Funciones:
 • Efecto LUT: un solo panel, de frío a cálido y de suave a vívido
 • Efecto Personalizado con cinco controles deslizantes
 • Restauración de fotos y vídeos según la profundidad
+• Fotos de 48 MP corregidas a resolución completa
 • Corrección de vídeo estable, sin parpadeos de color
 • Exportación de vídeo en resolución original y en 4K con UnderBlue Pro
 • Salida de vídeo SDR y, si es compatible, HDR HLG/PQ
@@ -234,6 +240,22 @@ Search position of the iPhone app, 13 Dec 2026 (iTunes Search API; the order in 
 | Spain | fotos submarinas | 6 of 25 |
 
 Ratings (iTunes lookup, 13 Dec 2026): Korea 6 ratings, average 5. US, Japan, Taiwan, China, Spain and Mexico: 0.
+
+## What's New (1.1.21)
+
+Jake, 16 Dec 2026: say only that stability improved. The store description gets one feature line (below, "Added 16 Dec 2026"). iPhone only; the Mac app has no change.
+
+**English:** Improved usability and stability.
+
+**Korean:** 사용성과 안정성을 개선했습니다.
+
+**Japanese:** 使いやすさと安定性を改善しました。
+
+**Simplified Chinese:** 改进了易用性和稳定性。
+
+**Traditional Chinese:** 改善了易用性與穩定性。
+
+**Spanish (Spain):** Mejoras de usabilidad y estabilidad.
 
 ## What's New (1.1.20)
 

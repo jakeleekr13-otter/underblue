@@ -489,6 +489,32 @@ No single radius is large: definition 4% of the short side, light detail 1.8%, t
 
 What this means: strips alone cannot lower the final render's memory. Options, not tried: fewer full-size stages, or wide steps (calm weight, sharpening blurs) computed at a lower resolution. Both change the pipeline and need a colour check.
 
+### The fix, 16 Dec 2026 (shipped in iPhone 1.1.21)
+
+Low-memory path only. A save with enough free memory is unchanged.
+
+- Buffers between wide stages (`FilterEngine.stripCut`). One 256-row strip then needs at most 61% of an input, against 100% before (Mac, `regionOfInterest`).
+- The two unsharp masks blur a smaller copy (kernel k29, `UnderBlueUnsharpFromBlur`).
+- Buffers are files read through `pread` callbacks behind a `CGImage`. A bitmap-data `CIImage` was copied whole at its first render. Mapped files ran out of address space (`mmap` ENOMEM) on a second large save in a row.
+- A failed strip render is tried once more. If it fails again, the save fails. It never writes a photo with missing parts.
+- A smaller photo only after the user agreed in the notice, and never below the size it named (Jake). Without a notice, the save stops with the memory message.
+- Full-size rule: 1000 MiB plus 40 bytes per pixel (1935 MiB at 24.5 MP, 2861 MiB at 48.8 MP). The old rule (56 bytes per pixel) let a 24.5 MP HDR save peak 99 MiB under the 3376 MiB limit.
+
+Device results with the final code (iPhone 17, Release, `LowMemoryExportTests`):
+
+| Runs | Result |
+|---|---|
+| 8 default saves, 48 MP and 24.5 MP, SDR and HDR, JPEG and HEIC, 1000-2000 MiB free | 8 saved, 21-38 s, HDR headroom kept, at least 287 MiB under the limit |
+| 6 saves right after a normal 48 MP save (base 800 MiB then) | 6 saved: 5 reduced, 1 at full size that peaked 64 MiB under the limit, which led to the 1000 MiB base |
+| 3 full-size saves right after a normal 48 MP save | 3 saved, at least 467 MiB under the limit |
+| 4 Labs full-size 48 MP saves, 1400-2000 MiB free | 4 saved, 47-53 s; 2 reached the limit (3376 and 3414 MiB) and were not ended |
+
+No run was ended, and no Core Image render failure or "too big" line was logged.
+
+Quality (Mac, 48 MP London SDR and Madai HDR; iPhone, 24.5 MP HDR): at most 18 levels differ from the normal save. The worst 512 px block differs by 1.2-1.4 levels on average. Side-by-side crops at 100% (worst block, edges, a strip seam) show no visible difference. A reduced save made on the iPhone was not compared: during those runs memory came back and the photos were saved at full size.
+
+Labs: "Keep full size when memory is low" uses the strips at full size only when memory is short. Its text says UnderBlue may close.
+
 ## Labs: remove backscatter spots (26 Oct 2026, branch `restoration-experiments`)
 
 What changed:

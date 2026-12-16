@@ -342,6 +342,7 @@ actor PhotoProcessor {
         let cut = pixels > FilterEngine.materializeAbove ? 0 : FilterEngine.materializeAbove
         let source = engine.materializedIfLarge(engine.sdr(original), above: isRAW ? 0 : cut)
         Self.mark?("source")
+        FilterEngine.roiProbe?("<source>", source)
         let plan = try await plan(for: url, source: source, subjects: subjects)
         Self.mark?("plan")
         // The rest runs synchronously in its own autorelease pool. Core Image's objects (and the big buffers a 48 MP render
@@ -360,6 +361,7 @@ actor PhotoProcessor {
                 // an empty map and was black on an HDR screen, with only a Core Image log line (iPhone 17, 13 Dec 2026). So the
                 // result of a large photo is rendered into a buffer first. A higher memory limit instead broke 12 to 28 MP.
                 // SDR too: with 1308 MB free, a 24.5 MP photo was saved only this way.
+                FilterEngine.roiProbe?("result (before its cut)", marked)
                 PhotoProcessor.mark?("before result")
                 let made = engine.materializedIfLarge(marked, above: cut)
                 Self.mark?("result")

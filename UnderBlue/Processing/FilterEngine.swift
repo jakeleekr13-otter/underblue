@@ -140,7 +140,10 @@ final class FilterEngine: Sendable {
         let calm = calmWeight ?? waterCalmWeight(image, correction: v)
         let calmed = coresWater ? waterCore(waterCalm(image, weight: calm, short: short), weight: calm, short: short)
             : waterCalm(image, weight: calm, short: short)
+        FilterEngine.roiProbe?("finishing: calm weight", calm)
+        FilterEngine.roiProbe?("finishing: water calm + core", calmed)
         var corrected = colorStage(calmed, v)
+        FilterEngine.roiProbe?("finishing: colour stage", corrected)
         // Flat open water gets no rebuilt red. Video has one water colour per scene, but its sunlit
         // surface water is greener than that colour, so the hue gate took it for a subject and turned
         // it grey above a blue layer (instagram-media 2, 22 Oct 2026). A subject is not flat water, so
@@ -184,6 +187,7 @@ final class FilterEngine: Sendable {
         corrected = (shadows.outputImage ?? corrected).cropped(to: image.extent)
 
         // A very large photo is cut here: the stages before and after each fit Core Image's intermediate limit, together not.
+        FilterEngine.roiProbe?("finishing: before the cut (shadows)", corrected)
         PhotoProcessor.mark?("before middle")
         corrected = materializedIfLarge(corrected)
         PhotoProcessor.mark?("middle")
@@ -201,6 +205,7 @@ final class FilterEngine: Sendable {
             corrected = lumaKernel.apply(extent: image.extent, arguments: [unsharpened, corrected]) ?? corrected
         }
 
+        FilterEngine.roiProbe?("finishing: sharpening", corrected)
         let sharpened = corrected
         // Light rays inside bright light keep their contrast (FinishingMath.lightDetail). The kernel
         // gets the blur back from an unsharp mask (sharp = pixel + (pixel - blur)), as clarity does.
@@ -340,6 +345,8 @@ final class FilterEngine: Sendable {
     /// Above 0 the image is rendered strip by strip into a mapped temporary file (fileBacked). The Labs full-size save sets
     /// it (PhotoProcessor.fullSizeStripPixels).
     @TaskLocal static var stripPixels = 0
+    /// Probe (StripRenderTests.testRegionOfInterestPerStage): called with stage images while the graph is built.
+    nonisolated(unsafe) static var roiProbe: ((String, CIImage?) -> Void)?
     /// `image` rendered once into a half-float buffer in working values, when it is larger than `above`; the stages after
     /// it read the buffer. At 48 MP the whole chain of wide blurs needed about 400 MB of intermediates for one tile, above
     /// Core Image's 256 MB limit, and the export failed (iPhone 17, 26 Oct 2026). Cut once, before the sharpening, each

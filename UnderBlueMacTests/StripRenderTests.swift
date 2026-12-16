@@ -49,4 +49,27 @@ final class StripRenderTests: XCTestCase {
             }
         }
     }
+
+    /// Which stages need the whole source to draw one strip. Set UB_ROI_PHOTO to a photo of 15 MP or less, so no buffer
+    /// cuts the graph. Prints, per stage, the share of the source's height that a 256-row strip in the middle needs.
+    func testRegionOfInterestPerStage() async throws {
+        let path = ProcessInfo.processInfo.environment["UB_ROI_PHOTO"] ?? ""
+        try XCTSkipIf(path.isEmpty, "UB_ROI_PHOTO is not set")
+        let url = URL(fileURLWithPath: path)
+        let processor = PhotoProcessor()
+        var settings = FilterSettings()
+        settings.analysis = try await processor.analyze(url)
+        nonisolated(unsafe) var source: CIImage?
+        FilterEngine.roiProbe = { name, image in
+            if name == "<source>" { source = image; print("ROI source", image.map { "\($0.extent)" } ?? "nil"); return }
+            guard let image, let source else { print("ROI \(name): nil"); return }
+            let e = image.extent
+            let strip = CGRect(x: e.minX, y: e.midY - 128, width: e.width, height: 256)
+            let roi = image.regionOfInterest(for: source, in: strip).intersection(source.extent)
+            print(String(format: "ROI %@: %.0f%% of the source height (%.0f rows)", name, 100 * roi.height / source.extent.height, roi.height))
+        }
+        defer { FilterEngine.roiProbe = nil }
+        let output = try await processor.export(url, settings: settings, format: .jpeg)
+        TemporaryFiles.remove(output)
+    }
 }

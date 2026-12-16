@@ -58,6 +58,18 @@ struct DiagnosticsView: View {
             } header: { Text("Guide") } footer: {
                 Text("Results depend on the original. Very dark or very bright scenes may not look as you expect. The same goes for photos and videos that were already edited.")
             }
+            #if os(iOS)
+            // Jake, 16 Dec 2026. Promoting the same developer's app is allowed (App Review Guidelines 3.2.1 (i)). The Mac app
+            // never makes a photo smaller for memory and does not stop a save for it; long 4K exports kept the same memory
+            // (docs/MacApp.md).
+            Section {
+                Link(destination: URL(string: "https://apps.apple.com/app/id6824797138")!) {
+                    Label("UnderBlue for Mac", systemImage: "desktopcomputer")
+                }
+            } footer: {
+                Text("For large batches, 48 MP photos and long 4K videos, UnderBlue for Mac keeps the full size with more memory.")
+            }
+            #endif
             Section {
                 #if os(iOS)
                 Label(String(localized: "With Pro, select up to \(BatchModel.maxPhotos) photos to correct them together. Tap a photo to give it its own look."),

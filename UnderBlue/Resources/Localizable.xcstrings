@@ -3323,6 +3323,47 @@
         }
       }
     },
+    "For large batches, 48 MP photos and long 4K videos, UnderBlue for Mac keeps the full size with more memory." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For large batches, 48 MP photos and long 4K videos, UnderBlue for Mac keeps the full size with more memory."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para muchas fotos a la vez, fotos de 48 MP y vídeos 4K largos, UnderBlue para Mac conserva el tamaño original con más memoria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大量の写真、48 MPの写真、長い4Kビデオには、より多くのメモリを使えるMac版UnderBlueなら元のサイズのまま処理できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 한꺼번에 많이 보정하거나 48 MP 사진, 긴 4K 동영상을 다룬다면 Mac용 UnderBlue가 더 많은 메모리로 원본 크기를 유지합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理大量照片、48 MP 照片和较长的 4K 视频时，Mac 版 UnderBlue 拥有更多内存，可保留原始尺寸。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "處理大量照片、48 MP 照片和較長的 4K 影片時，Mac 版 UnderBlue 擁有更多記憶體，可保留原始尺寸。"
+          }
+        }
+      }
+    },
     "Format" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4959,6 +5000,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "將影片順時針旋轉 90 度。輸出時使用相同的旋轉。"
+          }
+        }
+      }
+    },
+    "UnderBlue for Mac" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UnderBlue for Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UnderBlue para Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac版UnderBlue"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac용 UnderBlue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 版 UnderBlue"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 版 UnderBlue"
           }
         }
       }

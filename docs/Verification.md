@@ -475,7 +475,19 @@ Tried in the pipeline and removed:
 - `CGImage` buffers: the final render rose by more than 1.4 GB. 3 of 3 runs at 2000 MB free were ended.
 - Strips on the CPU renderer (`useSoftwareRenderer`): the final render still rose by about 1 GB. One of 2 runs at 1620 MB free was ended.
 
-So strips do not bound the final render. A likely reason, not checked: some steps read the whole photo (small maps or wide blurs), so each strip still needs every input in full. Next step: find those steps and render their small maps once, before the strips.
+So strips do not bound the final render. The reason was then measured with Core Image's `regionOfInterest` (branch 203cb70, `StripRenderTests.testRegionOfInterestPerStage`, Mac, a 12 MP copy of the 48 MP photo). Share of the source height that one 256-row strip in the middle needs:
+
+| Stage | Source height needed |
+|---|---|
+| Calm weight | 45% |
+| Water calm and core, colour stage, shadows | 74-91% |
+| Restore | 83% |
+| Sharpening (unsharp masks) | 100% |
+| Every stage after it, and the result | 100% |
+
+No single radius is large: definition 4% of the short side, light detail 1.8%, the water calm 0.25-3%. More than ten such stages add their margins. The radii scale with the short side, so a 48 MP photo needs the same shares.
+
+What this means: strips alone cannot lower the final render's memory. Options, not tried: fewer full-size stages, or wide steps (calm weight, sharpening blurs) computed at a lower resolution. Both change the pipeline and need a colour check.
 
 ## Labs: remove backscatter spots (26 Oct 2026, branch `restoration-experiments`)
 

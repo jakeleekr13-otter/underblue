@@ -96,6 +96,7 @@ final class LowMemoryExportTests: XCTestCase {
         let processor = PhotoProcessor()
         var settings = FilterSettings()
         settings.analysis = try await processor.analyze(url)
+        print(String(format: "LOWMEM input headroom %.2f", try await processor.headroom(url)))
         await processor.clearCaches()
 
         let chunk = 32 << 20

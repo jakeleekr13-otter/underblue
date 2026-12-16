@@ -1,8 +1,25 @@
 # App Store release checklist
 
-Last reviewed: 2026-12-13
+Last reviewed: 2026-12-16
 
-## Current release: iPhone 1.1.20 (build 26), 13 Dec 2026
+## Current release: iPhone 1.1.21 (build 27), 16 Dec 2026
+
+iPhone only. The Mac app stays at 1.0.4 (5).
+
+- Uploaded on 16 Dec 2026 with `xcodebuild -exportArchive` (method `app-store-connect`, destination `upload`, symbols included). Build 27 was VALID about 2 minutes later.
+- Version 1.1.21 created with `scripts/asc_store_text.py --platform ios --version 1.1.21 --apply --build 27`. What's New is the general note (`AppStoreMetadata.md`, "What's New (1.1.21)"). Read back: all six languages match.
+- Description: one new feature line in all six languages, after the depth-aware restoration line: "48 MP photos corrected at full resolution" (Jake, 16 Dec 2026). Patched through the App Store Connect API and read back.
+- Submitted for App Review on 16 Dec 2026 through the App Store Connect API (review submission). Jake asked for it. State right after: `WAITING_FOR_REVIEW`.
+- Archive: `~/Library/Developer/Xcode/Archives/2026-12-16/UnderBlue 1.1.21 (27).xcarchive`. Checked: app and share extension are both 1.1.21 (27); iPhone only; dSYMs for both; no readable `UnderBlue…` kernel names in `default.metallib`.
+- New since 1.1.20:
+  - A large photo saves when memory is low. UnderBlue says so first and saves a smaller photo the user agreed to, never smaller than the size it named. Without that notice the save stops with the memory message (`Verification.md`, "The fix, 16 Dec 2026").
+  - Labs: "Keep full size when memory is low". Its text says UnderBlue may close.
+  - The full-size save needs 1000 MiB plus 40 bytes per pixel of free memory. The old rule let a 24.5 MP HDR save come within 99 MiB of the app's limit.
+  - Help shows "UnderBlue for Mac" with a link to the Mac App Store.
+- Tests (16 Dec 2026): iOS unit 363 run, 19 skipped, 1 failure (the kernel count expected 28; fixed to 29 and rerun: passed); iOS UI 18 run, 2 skipped, 0 failed; Mac 0 failed. `PurchaseTests` and `LocalizedScreenshotTests` not run. On an iPhone 17: the device runs in `Verification.md`. Help screens checked in English and Korean on the simulator.
+- Not checked: the low-memory notice on screen (it needs low memory), other iPhone models.
+
+## iPhone 1.1.20 (build 26), 13 Dec 2026 (history)
 
 iPhone and Mac 1.0.4 (5) together (`MacAppStoreRelease.md`).
 

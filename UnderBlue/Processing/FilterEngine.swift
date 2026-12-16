@@ -354,6 +354,10 @@ final class FilterEngine: Sendable {
     /// Above 0 the image is rendered strip by strip into a mapped temporary file (fileBacked). The Labs full-size save sets
     /// it (PhotoProcessor.fullSizeStripPixels).
     @TaskLocal static var stripPixels = 0
+    /// Set by a low-memory save: a buffer render that failed twice marks it here, and the save then fails instead of
+    /// writing a photo with missing parts (Jake, 16 Dec 2026: no silent fallback). See fileBacked.
+    final class RenderFailure: @unchecked Sendable { var failed = false }
+    @TaskLocal static var renderFailure: RenderFailure?
     /// Probe (StripRenderTests.testRegionOfInterestPerStage): called with stage images while the graph is built.
     nonisolated(unsafe) static var roiProbe: ((String, CIImage?) -> Void)?
     nonisolated(unsafe) static var roiBuffers: [CIImage] = []
@@ -406,7 +410,12 @@ final class FilterEngine: Sendable {
         let rows = Self.stripPixels > 0 ? max(64, Self.stripPixels / w) : h
         let origin = image.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY))
         if rows < h {
-            guard let mapped = fileBacked(origin, width: w, height: h, rows: rows) else { return image }
+            guard let mapped = fileBacked(origin, width: w, height: h, rows: rows) else {
+                // Going on without the buffer made the next renders larger, and they failed too (iPhone 17, 16 Dec 2026).
+                // So the save is marked as failed, and the rest of the graph is an empty image that renders at once.
+                Self.renderFailure?.failed = true
+                return CIImage(color: .clear).cropped(to: e)
+            }
             if w * h > Self.materializeAbove { context.clearCaches() }
             return mapped.transformed(by: CGAffineTransform(translationX: e.minX, y: e.minY))
         }
@@ -428,7 +437,7 @@ final class FilterEngine: Sendable {
     /// does not count toward the app's memory limit. Core Image's working memory is that of one strip.
     private func fileBacked(_ image: CIImage, width w: Int, height h: Int, rows: Int) -> CIImage? {
         Self.roiProbe?("render of buffer \(Self.roiBuffers.count + 1) (\(w)x\(h))", image)
-        guard let url = try? TemporaryFiles.makeStripURL(), FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url) else { return nil }
+        guard let url = try? TemporaryFiles.makeStripURL(), FileManager.default.createFile(atPath: url.path, contents: nil), let handle = try? FileHandle(forWritingTo: url) else { PhotoProcessor.mark?("  fileBacked: create failed"); return nil }
         // Removed once mapped: the mapping keeps the data.
         defer { try? handle.close(); try? FileManager.default.removeItem(at: url) }
         let rowBytes = w * 8
@@ -441,35 +450,49 @@ final class FilterEngine: Sendable {
                 let destination = CIRenderDestination(bitmapData: base, width: w, height: n, bytesPerRow: rowBytes, format: .RGBAh)
                 destination.colorSpace = nil
                 let rect = CGRect(x: 0, y: top - n, width: w, height: n)
-                do { _ = try context.startTask(toRender: image, from: rect, to: destination, at: .zero).waitUntilCompleted(); return true } catch { return false }
+                // "Render failed because of failure to allocate intermediate" (iPhone 17, 16 Dec 2026): one more try after
+                // the caches are freed.
+                for attempt in 0..<2 {
+                    if attempt > 0 { context.clearCaches(); Thread.sleep(forTimeInterval: 0.5) }
+                    do { _ = try context.startTask(toRender: image, from: rect, to: destination, at: .zero).waitUntilCompleted(); return true }
+                    catch { PhotoProcessor.mark?("  strip render failed (attempt \(attempt + 1)): \(error)") }
+                }
+                return false
             }
-            guard ok, (try? handle.write(contentsOf: strip.prefix(rowBytes * n))) != nil else { return nil }
+            guard ok else { PhotoProcessor.mark?("  fileBacked: render gave up"); return nil }
+            do { try handle.write(contentsOf: strip.prefix(rowBytes * n)) } catch { PhotoProcessor.mark?("  fileBacked: write failed: \(error)"); return nil }
             top -= n
         }
         PhotoProcessor.mark?("  strips written")
         try? handle.synchronize()
-        // mmap itself: Data(contentsOf:options: .alwaysMapped) read the file into memory on the iPhone (+596 MB at 48 MP).
+        // Read through pread, not mmap: with about 15 mapped buffers per save, mmap failed with ENOMEM (no address space)
+        // on a second large save in a row (iPhone 17, 16 Dec 2026). Core Image reads the rows a strip needs through a
+        // CGImage over this provider (+53 MB for one strip of a 512 MB file, measured with a mapping).
         let fd = open(url.path, O_RDONLY)
-        guard fd >= 0 else { return nil }
-        defer { close(fd) }
+        guard fd >= 0 else { PhotoProcessor.mark?("  fileBacked: open failed \(errno)"); return nil }
         let length = rowBytes * h
-        guard let map = mmap(nil, length, PROT_READ, MAP_FILE | MAP_SHARED, fd, 0), map != MAP_FAILED else { return nil }
-        // NSData, not Data(bytesNoCopy:deallocator: .custom). Core Image still copies a bitmap-data image into its own
-        // memory at the first render, even of one pixel (+526 MB for a 512 MB mapped file), while reading the mapped pages
-        // alone does not count. A CGImage over the mapping avoided that copy for one strip (+53 MB), but in the full
-        // pipeline the final render then rose by more than 1.4 GB and the app was ended in 3 of 3 runs (iPhone 17,
-        // 16 Dec 2026, LowMemoryExportTests). So the bitmap-data image stays.
-        let mapped = NSData(bytesNoCopy: map, length: length, deallocator: { pointer, count in munmap(pointer, count) })
-        // Through a CGImage, Core Image reads only the part of the buffer a strip needs (+53 MB for one strip of a 512 MB
-        // mapped file). That only helps while each strip needs a small part: hence stripCut.
+        let reader = FileReader(fd: fd)
+        var callbacks = CGDataProviderDirectCallbacks(
+            version: 0, getBytePointer: nil, releaseBytePointer: nil,
+            getBytesAtPosition: { info, buffer, position, count in
+                guard let info else { return 0 }
+                let fd = Unmanaged<FileReader>.fromOpaque(info).takeUnretainedValue().fd
+                var done = 0
+                while done < count {
+                    let n = pread(fd, buffer + done, count - done, off_t(position) + off_t(done))
+                    if n <= 0 { break }
+                    done += n
+                }
+                return done
+            },
+            releaseInfo: { info in if let info { Unmanaged<FileReader>.fromOpaque(info).release() } })
         let info = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.floatComponents.rawValue
                                 | CGBitmapInfo.byteOrder16Little.rawValue)
-        guard let provider = CGDataProvider(data: mapped as CFData),
+        guard let provider = CGDataProvider(directInfo: Unmanaged.passRetained(reader).toOpaque(), size: off_t(length), callbacks: &callbacks),
               let cg = CGImage(width: w, height: h, bitsPerComponent: 16, bitsPerPixel: 64, bytesPerRow: rowBytes, space: Self.workingSpace,
                                bitmapInfo: info, provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-        else { return nil }
-        // Not a CIImageProvider: it read less per strip but kept its tiles, and the 48 MP Labs save rose to 2771 MB and was
-        // ended; a reduced save took 32.7 s against 21 s (iPhone 17, 16 Dec 2026).
+        else { PhotoProcessor.mark?("  fileBacked: CGImage failed"); return nil }
+        // No colour management: the buffer holds working values, as the in-memory buffer does (colorSpace nil).
         let buffer = CIImage(cgImage: cg, options: [.colorSpace: NSNull()])
         if Self.roiProbe != nil { Self.roiBuffers.append(buffer) }
         return buffer
@@ -521,3 +544,9 @@ final class FilterEngine: Sendable {
     }
 }
 
+/// The open file behind a strip buffer (FilterEngine.fileBacked). The file is already removed; closing the descriptor frees it.
+final class FileReader: @unchecked Sendable {
+    let fd: Int32
+    init(fd: Int32) { self.fd = fd }
+    deinit { close(fd) }
+}

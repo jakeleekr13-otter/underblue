@@ -152,7 +152,8 @@ final class BatchModel: Identifiable {
         }
         saveAll(purchases: purchases, trial: trial)
     }
-    func saveAll(purchases: PurchaseStore, trial: TrialStore) {
+    /// `allowSmaller`: the user agreed in the low-memory notice; otherwise a photo that needs a smaller save fails.
+    func saveAll(purchases: PurchaseStore, trial: TrialStore, allowSmaller: Bool = false) {
         guard !saving else { return }
         guard pendingCount > 0 else { return }
         saving = true
@@ -189,7 +190,8 @@ final class BatchModel: Identifiable {
                     try StorageCheck.require(bytes: 100_000_000)
                     // Batch has no SDR/HDR choice: HDR photos stay HDR, SDR photos stay SDR. Free exports are SDR with the mark.
                     output = try await photos.export(items[index].url, settings: settings(for: items[index]), keepHDR: !free,
-                                                     format: format, watermark: free)
+                                                     format: format, watermark: free,
+                                                     minimumPixels: allowSmaller ? PhotoProcessor.smallestReducedPixels : nil)
                 } catch is CancellationError { break } catch {
                     items[index].state = .saveFailed; failed += 1
                     await record(error, operation: .export)

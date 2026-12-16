@@ -125,6 +125,8 @@ struct ExportView: View {
             .alert("Memory is low", isPresented: Binding(get: { model.photoReduction != nil }, set: { if !$0 { model.photoReduction = nil } }),
                    presenting: model.photoReduction) { size in
                 Button("Save at about \(Self.megapixels(size.reduced)) MP") {
+                    // "About" N MP: the save may be up to 5% smaller than the rounded size, never more.
+                    model.agreedMinimumPixels = size.reduced * 95 / 100
                     model.photoReduction = nil
                     model.startExport(purchases: purchases, trial: trial)
                 }

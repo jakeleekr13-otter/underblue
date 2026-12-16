@@ -284,13 +284,13 @@ actor PhotoProcessor {
     /// A JPEG source is already compressed, so each save must add as little loss as possible.
     func export(_ url: URL, settings: FilterSettings, keepHDR: Bool = false,
                 format: ExportOptions.PhotoFormat = .jpeg, subjects: SubjectChoice = .off, watermark: Bool = false,
-                rotation: VideoRotation = .none) async throws -> URL {
+                rotation: VideoRotation = .none, minimumPixels: Int? = nil) async throws -> URL {
         try Task.checkCancellation()
         // Read before the open: opening a 48 MP file took about 190 MB for a moment, so the size chosen after it fell
         // below the one the notice before the save named (PhotoProcessor.reducedSize; iPhone 17, 15 Dec 2026).
         let freeBeforeOpen = VideoExporter.availableMemoryBytes()
         var original = try open(url)
-        // A large photo needs free memory of 800 MiB plus 40 bytes per pixel (fullSizeNeed). The previous export's memory
+        // A large photo needs free memory of 1000 MiB plus 40 bytes per pixel (fullSizeNeed). The previous export's memory
         // can take seconds to come back; the next 48 MP export, started at once, was killed for memory (iPhone 17,
         // 26 Oct 2026). So free what this processor keeps, and wait for the rest.
         let pixels = Int(original.extent.width) * Int(original.extent.height)
@@ -312,7 +312,11 @@ actor PhotoProcessor {
             } else {
                 // Still too little: the render would end the app with no message. Save a smaller photo instead, or say so
                 // when not even the smallest size fits.
-                guard let fit = Self.exportPixels(for: pixels, free: max(freeBeforeOpen, VideoExporter.availableMemoryBytes())) else {
+                // A smaller photo only when the user agreed to it, and never smaller than the size the notice named
+                // (`minimumPixels`; nil: no notice was shown). Otherwise the memory message (Jake, 16 Dec 2026).
+                guard let minimumPixels,
+                      let fit = Self.exportPixels(for: pixels, free: max(freeBeforeOpen, VideoExporter.availableMemoryBytes())),
+                      fit >= minimumPixels else {
                     throw Failure(kind: .memoryPressure, domain: "UnderBlue", code: 0)
                 }
                 let side = max(original.extent.width, original.extent.height) * (Double(fit) / Double(pixels)).squareRoot()
@@ -325,10 +329,15 @@ actor PhotoProcessor {
             for _ in 0..<30 where VideoExporter.availableMemoryBytes() < needed { try await Task.sleep(for: .milliseconds(100)) }
             #endif
         }
-        return try await FilterEngine.$stripPixels.withValue(strips) {
-            try await render(url, original: original, pixels: pixels, settings: settings, keepHDR: keepHDR, format: format,
-                             subjects: subjects, watermark: watermark, rotation: rotation)
+        let failure = FilterEngine.RenderFailure()
+        let output = try await FilterEngine.$renderFailure.withValue(failure) {
+            try await FilterEngine.$stripPixels.withValue(strips) {
+                try await render(url, original: original, pixels: pixels, settings: settings, keepHDR: keepHDR, format: format,
+                                 subjects: subjects, watermark: watermark, rotation: rotation)
+            }
         }
+        if failure.failed { TemporaryFiles.remove(output); throw UnderBlueError.exportFailed }
+        return output
     }
 
     /// The render and write of export, after the memory check. `original` may be the photo made smaller.
@@ -408,13 +417,13 @@ actor PhotoProcessor {
     }
 
     private static let quality = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-    /// Free memory a normal full-size save above FilterEngine.materializeAbove needs: 800 MiB plus 40 bytes per pixel, so
-    /// 1735 MiB at 24.5 MP and 2661 MiB at 48.8 MP. iPhone 17, Release, 16 Dec 2026, kernel footprint peaks over the start:
-    /// a 24.5 MP HDR HEIC used 1426 MiB and 48.8 MP HDR JPEGs 2351-2410 MiB, about 500 MiB plus 40 bytes per pixel; the
-    /// rest is margin. The rule before (56 bytes per pixel, 1309 MiB at 24.5 MP) let that 24.5 MP save start with 1525 MiB
-    /// free, and it peaked 99 MiB under the app's 3376 MiB limit. A first try at 700 MiB plus 38 bytes per pixel left a
-    /// 48.8 MP save 124 MiB under it. With less memory the photo is saved smaller (exportPixels).
-    static let fullSizeBaseBytes: UInt64 = 800 << 20
+    /// Free memory a normal full-size save above FilterEngine.materializeAbove needs: 1000 MiB plus 40 bytes per pixel, so
+    /// 1935 MiB at 24.5 MP and 2861 MiB at 48.8 MP. iPhone 17, Release, 16 Dec 2026, kernel footprint peaks over the start:
+    /// a 24.5 MP HDR HEIC used 1426 MiB and 48.8 MP HDR JPEGs 2351-2410 MiB in a fresh app, about 500 MiB plus 40 bytes per
+    /// pixel. Right after another 48 MP save, the same save peaked 64 MiB under the 3376 MiB limit (about 250 MiB more), so
+    /// the base has that margin too. The rule before (56 bytes per pixel, 1309 MiB at 24.5 MP) let a 24.5 MP save start with
+    /// 1525 MiB free, and it peaked 99 MiB under the limit. With less memory the photo is saved smaller (exportPixels).
+    static let fullSizeBaseBytes: UInt64 = 1000 << 20
     static let fullSizeBytesPerPixel: UInt64 = 40
     static func fullSizeNeed(_ pixels: Int) -> UInt64 { fullSizeBaseBytes + UInt64(pixels) * fullSizeBytesPerPixel }
     /// The smallest size a large photo is reduced to when memory is low; it needs about 890 MB free. Below it, the save

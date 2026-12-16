@@ -53,7 +53,7 @@ struct BatchView: View {
             }
         } message: { Text(model.summary ?? "") }
         .alert("Memory is low", isPresented: $model.reductionNotice) {
-            Button("Save All") { model.saveAll(purchases: purchases, trial: trial) }
+            Button("Save All") { model.saveAll(purchases: purchases, trial: trial, allowSmaller: true) }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Some large photos will be saved smaller. To keep the full size, reopen UnderBlue and try again.")

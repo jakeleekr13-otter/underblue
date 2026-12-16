@@ -460,6 +460,23 @@ Still open:
 - Quality: a reduced save against a full-size save (colour), an HDR reduced save on the device, and seams at the strip edges. All unmeasured.
 - The new strings are not translated. The probe marks (`PhotoProcessor.mark`) are still in the branch.
 
+16 Dec 2026, the cause of the ends (branch 5fad215):
+- The device log (`log collect`, needs sudo) shows every end as `JETSAM_REASON_MEMORY_PERPROCESSLIMIT` (one as `memory-highwater`). The limit is 3376 MB on the iPhone 17. The app was at 3383-3425 MB when it was ended (5 kernel records).
+- The 2 ms sampling missed these peaks. The tests now also print the kernel's own peak (`ledger_phys_footprint_peak`).
+- No JetsamEvent file is written for these ends in `systemCrashLogs`. Only the log has them.
+- At 1620 MB free, 4 of 8 reduced saves were ended (16 Dec, about 20 MP).
+
+What the probes showed (`LowMemoryExportTests.testMappedFileFootprint`, `testMappedFileSources`):
+- Reading every page of a mapped 512 MB file left the footprint at 58 MB. Mapped pages do not count.
+- A `CIImage(bitmapData:)` over that mapping went to 584 MB after rendering one pixel. Core Image copies the whole buffer at the first render.
+- A `CIImageProvider` or a `CGImage` over the mapping read one 256-row strip for +53 MB.
+
+Tried in the pipeline and removed:
+- `CGImage` buffers: the final render rose by more than 1.4 GB. 3 of 3 runs at 2000 MB free were ended.
+- Strips on the CPU renderer (`useSoftwareRenderer`): the final render still rose by about 1 GB. One of 2 runs at 1620 MB free was ended.
+
+So strips do not bound the final render. A likely reason, not checked: some steps read the whole photo (small maps or wide blurs), so each strip still needs every input in full. Next step: find those steps and render their small maps once, before the strips.
+
 ## Labs: remove backscatter spots (26 Oct 2026, branch `restoration-experiments`)
 
 What changed:
